@@ -3,6 +3,7 @@
  */
 import { STEPS, CLASSES } from "./data.js";
 import { ArenaDirector, plansFor, playOnBattlefield } from "./demo.js";
+import { loadArt } from "./art.js";
 import { renderApp, defaultState, validate, buildBiography, detailsFields, selectedOrigin } from "./render.js";
 
 export const MODULE_ID = "azeroth-character-creator";
@@ -58,7 +59,9 @@ export class CharacterCreator extends ApplicationV2 {
   async _renderHTML() {
     const owned = game.actors.filter((a) => a.type === "character" && a.isOwner).map((a) => ({ id: a.id, name: a.name }));
     const afx = !!game.modules.get("azeroth-fx")?.active && typeof game.modules.get("azeroth-fx")?.api?.showcase === "function";
-    return renderApp(this.draft, { afx, ownedActors: owned });
+    let art = null;
+    try { art = await loadArt(); } catch (e) { console.warn("azeroth-character-creator | couldn't load art", e); }
+    return renderApp(this.draft, { afx, ownedActors: owned, art });
   }
 
   _replaceHTML(result, content) {
