@@ -1,0 +1,320 @@
+/**
+ * Azeroth Character Creator — the Foundry window (ApplicationV2).
+ */
+import { STEPS, CLASSES, beatsFor, ELEMENT_COLORS } from "./data.js";
+import { renderApp, defaultState, validate, buildBiography, detailsFields, selectedOrigin } from "./render.js";
+
+export const MODULE_ID = "azeroth-character-creator";
+const { ApplicationV2 } = foundry.applications.api;
+
+const draftKey = () => `${MODULE_ID}.draft.${game.user?.id ?? "anon"}`;
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(draftKey());
+    return raw ? { ...defaultState(), ...JSON.parse(raw) } : null;
+  } catch {
+    return null;
+  }
+}
+function saveDraft(state) {
+  try {
+    localStorage.setItem(draftKey(), JSON.stringify(state));
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
+export class CharacterCreator extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "azeroth-character-creator",
+    classes: ["azeroth-cc"],
+    tag: "div",
+    window: { title: "Azeroth Character Creator", icon: "fa-solid fa-dragon", resizable: true },
+    position: { width: 1180, height: 780 },
+    actions: {
+      goto: CharacterCreator.onGoto,
+      next: CharacterCreator.onNext,
+      back: CharacterCreator.onBack,
+      pick: CharacterCreator.onPick,
+      showcase: CharacterCreator.onShowcase,
+      create: CharacterCreator.onCreate,
+      reset: CharacterCreator.onReset,
+    },
+  };
+
+  constructor(options = {}) {
+    super(options);
+    this.state = loadDraft() ?? defaultState();
+    if (options.actor) this.state.options.mode = options.actor.id;
+    this._arenaTimer = null;
+    this._bound = false;
+  }
+
+  /* ------------------------------ rendering ------------------------------ */
+
+  async _renderHTML() {
+    const owned = game.actors.filter((a) => a.type === "character" && a.isOwner).map((a) => ({ id: a.id, name: a.name }));
+    const afx = !!game.modules.get("azeroth-fx")?.active && typeof game.modules.get("azeroth-fx")?.api?.showcase === "function";
+    return renderApp(this.state, { afx, ownedActors: owned });
+  }
+
+  _replaceHTML(result, content) {
+    content.innerHTML = result;
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    if (!this._bound) {
+      // one listener for every input; the content is re-rendered on each step
+      const handler = (event) => this._onInput(event);
+      this.element.addEventListener("input", handler);
+      this.element.addEventListener("change", handler);
+      this._bound = true;
+    }
+    this._startArena();
+    this.element.querySelector(".acc-main")?.scrollTo?.(0, 0);
+  }
+
+  _onClose(options) {
+    this._stopArena();
+    super._onClose?.(options);
+  }
+
+  _onInput(event) {
+    const el = event.target;
+    const name = el?.name;
+    if (!name) return;
+    const value = el.type === "checkbox" ? el.checked : el.value;
+    const path = name.split(".");
+    let node = this.state;
+    for (let i = 0; i < path.length - 1; i++) {
+      node[path[i]] ??= {};
+      if (typeof node[path[i]] !== "object") node[path[i]] = {};
+      node = node[path[i]];
+    }
+    node[path.at(-1)] = value;
+    saveDraft(this.state);
+    // changing the species option can change faction warnings; re-render on change only
+    if (event.type === "change" && (name === "speciesOption" || name === "options.mode")) this.render();
+  }
+
+  /* ------------------------------- arena -------------------------------- */
+
+  _startArena() {
+    this._stopArena();
+    const arena = this.element.querySelector(".acc-arena");
+    if (!arena || !this.state.classKey) return;
+    const beats = beatsFor(this.state.classKey, this.state.spec);
+    const caption = arena.querySelector(".acc-arena-beat");
+    const items = this.element.querySelectorAll(".acc-beats li");
+    let i = 0;
+    const playBeat = () => {
+      const b = beats[i % beats.length];
+      arena.style.setProperty("--fx", ELEMENT_COLORS[b.element] ?? "#ffffff");
+      arena.className = arena.className.replace(/\bfx-[a-z]+\b|\bfx-crit-on\b/g, "").trim();
+      void arena.offsetWidth; // restart CSS animations
+      const style = b.style === "ranged" && b.weapon === "claw" ? "melee" : b.style;
+      arena.classList.add(`fx-${style}`);
+      if (b.crit) arena.classList.add("fx-crit-on");
+      if (caption) caption.textContent = `${b.label}`;
+      items.forEach((li, n) => li.classList.toggle("active", n === i % beats.length));
+      i += 1;
+    };
+    playBeat();
+    this._arenaTimer = setInterval(playBeat, 2200);
+  }
+
+  _stopArena() {
+    if (this._arenaTimer) clearInterval(this._arenaTimer);
+    this._arenaTimer = null;
+  }
+
+  /* ------------------------------- actions ------------------------------ */
+
+  static onGoto(event, target) {
+    this.state.step = target.dataset.step;
+    saveDraft(this.state);
+    this.render();
+  }
+
+  static onNext() {
+    const idx = STEPS.findIndex((s) => s.id === this.state.step);
+    this.state.step = STEPS[Math.min(idx + 1, STEPS.length - 1)].id;
+    saveDraft(this.state);
+    this.render();
+  }
+
+  static onBack() {
+    const idx = STEPS.findIndex((s) => s.id === this.state.step);
+    this.state.step = STEPS[Math.max(idx - 1, 0)].id;
+    saveDraft(this.state);
+    this.render();
+  }
+
+  static onPick(event, target) {
+    const { field, value } = target.dataset;
+    if (target.getAttribute("aria-disabled") === "true") {
+      ui.notifications.warn("That class is only available to dracthyr in D&D: World of Warcraft.");
+      return;
+    }
+    this.state[field] = value;
+    if (field === "species") this.state.speciesOption = "";
+    if (field === "classKey") this.state.spec = CLASSES[value]?.specs?.[0] ?? null;
+    saveDraft(this.state);
+    this.render();
+  }
+
+  static async onShowcase() {
+    const api = game.modules.get("azeroth-fx")?.api;
+    if (!api?.showcase) return ui.notifications.warn("Azeroth FX isn't active.");
+    if (!canvas?.ready) return ui.notifications.warn("Open a scene first, then watch the showcase.");
+    const beats = beatsFor(this.state.classKey, this.state.spec);
+    await this.minimize();
+    ui.notifications.info(`Showing ${CLASSES[this.state.classKey].label} in combat. Only you can see this.`);
+    await api.showcase(beats, { local: true, gap: 900 });
+    setTimeout(() => this.maximize(), beats.length * 1700 + 1200);
+  }
+
+  static async onReset() {
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Start over?" },
+      content: "<p>Clear every choice and answer in this creator?</p>",
+    });
+    if (!ok) return;
+    this.state = defaultState();
+    saveDraft(this.state);
+    this.render();
+  }
+
+  static async onCreate() {
+    const problems = validate(this.state);
+    if (problems.length) {
+      ui.notifications.warn(problems[0][1]);
+      this.state.step = problems[0][0];
+      return this.render();
+    }
+    const payload = buildPayload(this.state);
+    const mode = this.state.options.mode;
+
+    try {
+      let actor;
+      if (mode && mode !== "new") {
+        actor = game.actors.get(mode);
+        if (!actor?.isOwner) throw new Error("You don't own that character.");
+        await actor.update({ name: payload.name, "prototypeToken.name": payload.name, system: payload.system, [`flags.${MODULE_ID}`]: payload.flags[MODULE_ID] });
+        if (this.state.options.journal) await createDossier(payload, actor, game.user.id);
+      } else if (game.user.can("ACTOR_CREATE")) {
+        actor = await Actor.create({ ...payload, ownership: { default: 0, [game.user.id]: 3 } });
+        if (this.state.options.journal) await createDossier(payload, actor, game.user.id);
+        if (this.state.options.assign && !game.user.isGM) await game.user.update({ character: actor.id }).catch(() => {});
+      } else {
+        actor = await requestFromGM(payload, this.state.options);
+      }
+      if (!actor) return;
+      ui.notifications.info(`${payload.name} has entered Azeroth.`);
+      localStorage.removeItem(draftKey());
+      this.close();
+      actor.sheet?.render(true);
+    } catch (err) {
+      console.error(`${MODULE_ID} |`, err);
+      ui.notifications.error(`Couldn't save the character: ${err.message}`);
+    }
+  }
+}
+
+/* ------------------------------ saving ------------------------------- */
+
+export function buildPayload(state) {
+  const name = String(state.identity.name).trim();
+  const details = detailsFields(state);
+  const origin = selectedOrigin(state);
+  return {
+    name,
+    type: "character",
+    prototypeToken: { name, actorLink: true },
+    system: {
+      details: {
+        biography: { value: buildBiography(state) },
+        ...details,
+      },
+    },
+    flags: {
+      [MODULE_ID]: {
+        version: 1,
+        faction: state.faction,
+        species: state.species,
+        speciesOption: state.speciesOption,
+        classKey: state.classKey,
+        spec: state.spec,
+        origin: origin?.id,
+        customOrigin: state.origin === "custom" ? state.customOrigin : null,
+        tie: state.customTie || state.tie,
+        identity: state.identity,
+        answers: state.answers,
+      },
+      // tell Azeroth FX which class theme to use
+      "azeroth-fx": state.classKey ? { profile: state.classKey === "priest" && state.spec === "Shadow" ? "shadowPriest" : state.classKey } : {},
+    },
+  };
+}
+
+export async function createDossier(payload, actor, userId) {
+  return JournalEntry.create({
+    name: `Dossier: ${payload.name}`,
+    ownership: { default: 0, [userId]: 3 },
+    pages: [{ name: payload.name, type: "text", text: { content: payload.system.details.biography.value, format: 1 } }],
+    flags: { [MODULE_ID]: { actorId: actor?.id } },
+  });
+}
+
+/* Players without "Create New Actors" permission ask an online GM to create it. */
+const pending = new Map();
+export function requestFromGM(payload, options) {
+  const gm = game.users.activeGM ?? game.users.find((u) => u.isGM && u.active);
+  if (!gm) {
+    ui.notifications.error("A GM needs to be online to create your character. Your answers are saved; try again later.");
+    return Promise.resolve(null);
+  }
+  const requestId = foundry.utils.randomID();
+  game.socket.emit(`module.${MODULE_ID}`, { type: "create", requestId, userId: game.user.id, payload, options });
+  ui.notifications.info("Sending your character to the GM…");
+  return new Promise((resolve) => {
+    pending.set(requestId, resolve);
+    setTimeout(() => {
+      if (pending.has(requestId)) {
+        pending.delete(requestId);
+        ui.notifications.error("The GM didn't respond. Your answers are saved; try again.");
+        resolve(null);
+      }
+    }, 20000);
+  });
+}
+
+export function onSocket(message) {
+  if (!message) return;
+  if (message.type === "created" && message.userId === game.user.id) {
+    const resolve = pending.get(message.requestId);
+    pending.delete(message.requestId);
+    resolve?.(message.actorId ? game.actors.get(message.actorId) : null);
+    return;
+  }
+  if (message.type === "create") {
+    const isActiveGM = game.user.isGM && (game.users.activeGM ? game.users.activeGM.isSelf : true);
+    if (!isActiveGM) return;
+    handleCreateRequest(message);
+  }
+}
+
+async function handleCreateRequest({ requestId, userId, payload, options }) {
+  let actorId = null;
+  try {
+    const actor = await Actor.create({ ...payload, ownership: { default: 0, [userId]: 3 } });
+    actorId = actor?.id ?? null;
+    if (options?.journal) await createDossier(payload, actor, userId);
+    if (options?.assign && actor) await game.users.get(userId)?.update({ character: actor.id });
+    ui.notifications.info(`Azeroth Character Creator: created ${payload.name} for ${game.users.get(userId)?.name}.`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | GM create failed`, err);
+  }
+  game.socket.emit(`module.${MODULE_ID}`, { type: "created", requestId, userId, actorId });
+}

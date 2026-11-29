@@ -2,8 +2,9 @@
  * Azeroth FX — WoW class animations and sounds for dnd5e, played with Sequencer.
  */
 import { PROFILES } from "./recipes.js";
-import { MODULE_ID, detectProfile } from "./classify.js";
-import { onAttackRoll, onActivityUse, test, resolve, recipe } from "./play.js";
+import { MODULE_ID, detectProfile, schoolFor, classifyAttack } from "./classify.js";
+import { registerAuraHooks, refreshAll, refresh, statusList, clearToken, StatusAuraConfig, injectAuraStyles, STYLES, PRESETS } from "./auras.js";
+import { onAttackRoll, onActivityUse, test, resolve, recipe, showcase } from "./play.js";
 
 /** Sound categories. Each becomes a setting with an audio file picker. */
 export const SOUND_KEYS = {
@@ -49,6 +50,22 @@ Hooks.once("init", () => {
     type: String,
     default: "",
   });
+  // status-effect auras
+  const auraChange = () => { if (canvas?.ready) refreshAll(); };
+  reg("auraEngine", {
+    name: "Status auras",
+    hint: "Show an aura on tokens for each active status effect (poisoned, stunned, burning...). Automatic uses Token Magic FX when it's active and a built-in halo otherwise.",
+    type: String, default: "auto",
+    choices: { auto: "Automatic", tokenmagic: "Token Magic FX filters", native: "Built-in halo only", off: "Off" },
+    onChange: auraChange,
+  });
+  reg("auraMarkers", { name: "Status markers (JB2A)", hint: "Adds an animated marker for some statuses: hearts for charmed, chains for restrained, runes for concentration.", type: Boolean, default: true, onChange: auraChange });
+  game.settings.register(MODULE_ID, "statusAuraConfig", { scope: "world", config: false, type: Object, default: {}, onChange: auraChange });
+  game.settings.registerMenu(MODULE_ID, "statusAuraMenu", {
+    name: "Status auras", label: "Customize status auras", hint: "Turn auras on or off per status and pick each one's style and color.",
+    icon: "fa-solid fa-circle-radiation", type: StatusAuraConfig, restricted: true,
+  });
+
   game.settings.register(MODULE_ID, "debug", { name: "Debug logging", hint: "Log every chosen recipe to the console (F12).", scope: "client", config: true, type: Boolean, default: false });
 
   for (const [key, label] of Object.entries(SOUND_KEYS)) {
@@ -67,6 +84,9 @@ Hooks.once("ready", () => {
     console.warn(`${MODULE_ID} | This module needs the dnd5e system.`);
     return;
   }
+  injectAuraStyles();
+  registerAuraHooks();
+
   if (!game.modules.get("sequencer")?.active) {
     ui.notifications.error("Azeroth FX needs the Sequencer module. Install and enable it.");
     return;
@@ -80,9 +100,13 @@ Hooks.once("ready", () => {
 
   game.modules.get(MODULE_ID).api = {
     test,
+    showcase,
     resolve,
     recipe,
     profiles: PROFILES,
+    schoolFor,
+    classifyAttack,
+    auras: { refresh, refreshAll, statusList, clearToken, styles: STYLES, presets: PRESETS },
     getProfile: (actor) => detectProfile(actor),
     setProfile: async (actor, key) => (key === "auto" ? actor.unsetFlag(MODULE_ID, "profile") : actor.setFlag(MODULE_ID, "profile", key)),
   };

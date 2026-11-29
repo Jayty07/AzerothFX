@@ -1,0 +1,21 @@
+{
+  "id": "azeroth-character-creator",
+  "title": "Azeroth Character Creator",
+  "description": "A World of Warcraft-style character creator for D&D: World of Warcraft in the dnd5e system: faction, species, class with an animated combat preview, origins from across Azeroth, and a full character questionnaire written into the character's biography. Built for the Honor's End campaign.",
+  "version": "1.0.0",
+  "authors": [{ "name": "Honor's End" }],
+  "compatibility": { "minimum": "13", "verified": "14" },
+  "esmodules": ["scripts/main.js"],
+  "styles": ["styles/creator.css"],
+  "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
+  "socket": true,
+  "relationships": {
+    "systems": [{ "id": "dnd5e", "type": "system", "compatibility": { "minimum": "4.0.0" } }],
+    "recommends": [
+      { "id": "azeroth-fx", "type": "module", "reason": "Adds the 'Watch on the battlefield' class showcase and themes each character's animations." }
+    ]
+  },
+  "url": "https://github.com/Jayty07/AzerothFX",
+  "manifest": "https://raw.githubusercontent.com/Jayty07/AzerothFX/main/character-creator/module.json",
+  "download": "https://raw.githubusercontent.com/Jayty07/AzerothFX/main/character-creator/azeroth-character-creator.zip"
+}

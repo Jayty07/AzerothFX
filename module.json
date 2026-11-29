@@ -1,8 +1,8 @@
 {
   "id": "azeroth-fx",
   "title": "Azeroth FX: WoW Class Animations for D&D 5e",
-  "description": "Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell and heal in the dnd5e system, themed to the 13 World of Warcraft classes from D&D: World of Warcraft. Built for the Honor's End campaign.",
-  "version": "1.0.0",
+  "description": "Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell and heal in the dnd5e system, themed to the 13 World of Warcraft classes from D&D: World of Warcraft. Also shows a themed aura on tokens for every status effect (Token Magic FX filters, JB2A markers, or a built-in halo). Built for the Honor's End campaign.",
+  "version": "1.2.0",
   "authors": [
     {
       "name": "Honor's End"
@@ -51,6 +51,11 @@
         "id": "jb2a_patreon",
         "type": "module",
         "reason": "Adds more colors (fel green, shadow purple) and weapon variants."
+      },
+      {
+        "id": "tokenmagic",
+        "type": "module",
+        "reason": "Draws the full status-effect auras (glows, fire, electricity, fumes, stone). Without it a simple halo is drawn."
       }
     ]
   },
