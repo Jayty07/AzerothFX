@@ -22,7 +22,7 @@ Enable **Azeroth Character Creator** in your world. Players with no assigned cha
 | Faction | Horde, Alliance or Neutral |
 | Species | The book's 16 species, with heritage, clan or tribe options. Cross-faction choices are allowed, with a note on how they fit the story |
 | Class | The 13 WoW classes in class colors, with their D&D build and specializations. Each shows a looping 2D combat preview of three signature moves. With Azeroth FX installed, **Watch on the battlefield** plays the real animations and sounds on the current scene, visible only to that player. Evoker is locked to dracthyr, and hero classes are flagged |
-| Origin | 43 origins across Azeroth (19 Horde, 15 Alliance, 9 neutral) for both factions and neutrals, each tied to a place, a suggested background and renown, and a hook into Honor's End. Or write your own. Plus an optional personal tie to the story |
+| Origin | 43 origins across Azeroth (19 Horde, 15 Alliance, 9 neutral), each tied to a place, a suggested background and renown, and a hook into Honor's End. Or write your own. Plus an optional personal tie to the story |
 | Identity | Name, nickname, gender, age, height, place of birth, nationality, occupation |
 | Looks & build … In practice | Every question from the character questionnaire, grouped as in the original note |
 | Review & create | A summary, then create a new character or update one you own |
