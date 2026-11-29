@@ -220,10 +220,18 @@ export const CLASSES = {
     label: "Demon Hunter", color: "#A330C9", pose: "melee", hero: true, build: "Ranger; Demon Hunter subclass (hero class: starts at level 3+)",
     specs: ["Havoc", "Vengeance"], blurb: "Illidari who sacrificed everything, including their sight, to wield fel against the Legion.",
     beats: [
-      { label: "Chaos Strike", style: "melee", weapon: "scimitar", dmg: "slashing", extra: "fel", hue: 100, element: "fel" },
+      { label: "Chaos Strike", style: "melee", weapon: "warglaive", dmg: "slashing", extra: "fel", hue: 100, element: "fel" },
+      { label: "Throw Glaive", style: "ranged", weapon: "warglaive", extra: "fel", hue: 100, element: "fel" },
       { label: "Eye Beam", style: "projectile", school: "fel", element: "fel" },
       { label: "Metamorphosis", style: "buff", school: "fel", element: "fel" },
     ],
+    specBeats: {
+      Vengeance: [
+        { label: "Soul Cleave", style: "melee", weapon: "warglaive", dmg: "slashing", extra: "fel", hue: 100, element: "fel" },
+        { label: "Throw Glaive", style: "ranged", weapon: "warglaive", extra: "fel", hue: 100, element: "fel" },
+        { label: "Demon Spikes", style: "buff", school: "fel", element: "fel" },
+      ],
+    },
   },
   evoker: {
     label: "Evoker", color: "#33937F", pose: "caster", hero: true, requires: "dracthyr", build: "Sorcerer; Draconic Sorcery, dracthyr only (hero class: starts at level 3+)",
@@ -458,9 +466,6 @@ export const SECTIONS = [
     { key: "id_regret", label: "What is their biggest regret?", hint: "How does this regret shape how they live now?" },
     { key: "id_drives", label: "What drives them?", hint: "Is it unconditional?" },
     { key: "id_desire", label: "What is their greatest desire?", hint: "And what lessons do they need to learn before they can succeed in achieving it?" },
-  ] },
-  { id: "arc", icon: "🎬", title: "In practice", questions: [
-    { key: "arc_summary", label: "Put it all together now.", hint: "Given everything you've developed about their life, goals, relationships, and beliefs, write a summary of your character's arc from beginning to end of the campaign that depicts their growth and change.", tall: true },
   ] },
 ];
 

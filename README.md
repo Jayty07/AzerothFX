@@ -28,6 +28,8 @@ Foundry installs modules from a manifest URL, so the module needs a public home.
 | A bow or crossbow attack | Arrow or bolt projectile, release sound, impact on hit |
 | A gun attack (musket, pistol, rifle, "boomstick", or the firearm property) | Muzzle flash, bullet, gunshot, impact |
 | A thrown weapon (dagger, handaxe, javelin) | The weapon flying to the target |
+| A warglaive (an item named Warglaive, Twinblades or Azzinoth; Chaos Strike, Blade Dance, Soul Cleave) | A twin crossing slash, fel-tinted for Demon Hunters |
+| Throw Glaive (or a thrown warglaive) | A spinning glaive that flies to the target and back to the thrower |
 | A spell attack | Cast circle, then a bolt in the spell's element (fire, frost, arcane, shadow, holy, nature, lightning, fel, void, unholy, lunar, chi, draconic) |
 | A saving-throw spell | A burst on each target |
 | A healing activity | A heal in the caster's class style |
