@@ -3,7 +3,7 @@
  */
 import { PROFILES } from "./recipes.js";
 import { MODULE_ID, detectProfile, schoolFor, classifyAttack } from "./classify.js";
-import { registerAuraHooks, refreshAll, refresh, statusList, clearToken, StatusAuraConfig, injectAuraStyles, STYLES, PRESETS } from "./auras.js";
+import { registerAuraHooks, refreshAll, refresh, statusList, clearToken, preview, StatusAuraConfig, injectAuraStyles, STYLES, PRESETS } from "./auras.js";
 import { onAttackRoll, onActivityUse, test, resolve, recipe, showcase } from "./play.js";
 
 /** Sound categories. Each becomes a setting with an audio file picker. */
@@ -106,7 +106,7 @@ Hooks.once("ready", () => {
     profiles: PROFILES,
     schoolFor,
     classifyAttack,
-    auras: { refresh, refreshAll, statusList, clearToken, styles: STYLES, presets: PRESETS },
+    auras: { refresh, refreshAll, statusList, clearToken, preview, styles: STYLES, presets: PRESETS },
     getProfile: (actor) => detectProfile(actor),
     setProfile: async (actor, key) => (key === "auto" ? actor.unsetFlag(MODULE_ID, "profile") : actor.setFlag(MODULE_ID, "profile", key)),
   };

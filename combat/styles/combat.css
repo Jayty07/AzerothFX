@@ -103,6 +103,8 @@
 }
 .azc-confirm { min-width: 260px; padding: 12px 40px; font-size: 30px; border-radius: 6px; }
 .azc-confirm span { display: block; }
+.azc-confirm.pressed, .azc-btn.pressed { filter: brightness(1.45); transform: translateY(1px); box-shadow: 0 0 14px var(--azc-gold), inset 0 0 0 1px var(--azc-gold); }
+.azc-demo { pointer-events: none; background: transparent; }
 .azc-confirm.disabled { filter: grayscale(0.85) brightness(0.6); cursor: not-allowed; }
 .azc-cancel {
   display: flex; align-items: center; gap: 8px;

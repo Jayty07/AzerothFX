@@ -58,13 +58,69 @@ export function mousePoint(fallback) {
   return fallback;
 }
 
+/**
+ * A weapon silhouette drawn with PIXI (for showcases and items without art).
+ * Points along +x, centered on the grip, `len` pixels long.
+ */
+export function weaponShape(shape, len, accent = 0xffd100) {
+  const g = new PIXI.Graphics();
+  const L = len, metal = 0xd9dce3, wood = 0x7a4a22;
+  const poly = (pts, color, lw = 1.5) => gPoly(g, pts.map((v, i) => v * L), color, 1, lw, 1);
+  switch (shape) {
+    case "axe":
+      poly([-0.5, -0.025, 0.45, -0.025, 0.45, 0.025, -0.5, 0.025], wood);
+      poly([0.28, 0.02, 0.46, 0.02, 0.5, 0.3, 0.36, 0.34, 0.26, 0.2], metal);
+      poly([0.3, -0.02, 0.44, -0.02, 0.42, -0.18, 0.32, -0.16], metal);
+      break;
+    case "hammer":
+      poly([-0.5, -0.025, 0.36, -0.025, 0.36, 0.025, -0.5, 0.025], wood);
+      poly([0.34, -0.17, 0.5, -0.17, 0.5, 0.17, 0.34, 0.17], metal);
+      break;
+    case "dagger":
+      poly([-0.2, -0.03, -0.05, -0.03, -0.05, 0.03, -0.2, 0.03], wood);
+      poly([-0.05, -0.1, -0.02, -0.1, -0.02, 0.1, -0.05, 0.1], metal);
+      poly([-0.02, -0.05, 0.3, 0, -0.02, 0.05], metal);
+      break;
+    case "glaive":
+      poly([-0.15, -0.03, 0.05, -0.03, 0.05, 0.03, -0.15, 0.03], wood);
+      poly([0.05, 0, 0.25, -0.3, 0.5, -0.12, 0.3, -0.08, 0.2, 0.02, 0.3, 0.12, 0.48, 0.16, 0.24, 0.3], accent);
+      break;
+    case "fist":
+      gDisc(g, 0, 0, L * 0.16, accent, 0.9);
+      gRing(g, 0, 0, L * 0.22, 2, accent, 0.6);
+      break;
+    case "claw":
+      for (const dy of [-0.12, 0, 0.12]) poly([-0.1, dy - 0.02, 0.35, dy - 0.05, 0.42, dy, 0.35, dy + 0.01, -0.1, dy + 0.02], accent, 1);
+      break;
+    case "bow":
+      if (typeof g.lineStyle === "function") {
+        g.lineStyle(L * 0.05, wood, 1); g.moveTo(0, -L * 0.45); g.quadraticCurveTo(L * 0.4, 0, 0, L * 0.45);
+        g.lineStyle(1.5, 0xeeeeee, 1); g.moveTo(0, -L * 0.45); g.lineTo(0, L * 0.45); g.lineStyle(0);
+      } else {
+        g.moveTo(0, -L * 0.45).quadraticCurveTo(L * 0.4, 0, 0, L * 0.45).stroke({ width: L * 0.05, color: wood });
+        g.moveTo(0, -L * 0.45).lineTo(0, L * 0.45).stroke({ width: 1.5, color: 0xeeeeee });
+      }
+      break;
+    case "gun":
+      poly([-0.05, -0.04, 0.5, -0.04, 0.5, 0.03, -0.05, 0.03], 0x55585e);
+      poly([-0.45, -0.02, -0.05, -0.05, -0.05, 0.08, -0.45, 0.12], wood);
+      break;
+    default: // sword
+      poly([-0.45, -0.03, -0.2, -0.03, -0.2, 0.03, -0.45, 0.03], wood);
+      poly([-0.2, -0.12, -0.16, -0.12, -0.16, 0.12, -0.2, 0.12], metal);
+      poly([-0.16, -0.045, 0.42, -0.045, 0.5, 0, 0.42, 0.045, -0.16, 0.045], metal);
+  }
+  return g;
+}
+
 export class Stance {
   /**
    * @param {Token} token
    * @param {object} o  { kind: "melee"|"ranged"|"spell"|"feature", color: "#hex", weapons: [{ img, hand: "main"|"off" }] }
    */
-  constructor(token, { kind, color, weapons = [] }) {
+  constructor(token, { kind, color, weapons = [], aimAt = null }) {
     this.token = token;
+    this.aimAt = aimAt; // a point (or a function returning one) to aim at instead of the mouse
     this.kind = kind;
     this.color = toNum(color);
     this.weapons = weapons;
@@ -92,6 +148,14 @@ export class Stance {
     const iconOffset = (Number(setting("iconAngle")) || 45) * RAD;
     const size = Math.max(this.token.w, this.token.h);
     for (const w of this.weapons) {
+      if (w?.shape) {
+        const g = weaponShape(w.shape, size * (w.hand === "off" ? 0.62 : 0.78), this.color);
+        g.__hand = w.hand;
+        g.__iconOffset = 0;
+        (this.kind === "ranged" ? this.front : this.behind).addChild(g);
+        this.sprites.push(g);
+        continue;
+      }
       if (!w?.img) continue;
       try {
         const tex = await loadTex(w.img);
@@ -118,7 +182,8 @@ export class Stance {
     if (!this.token || this.token.destroyed) return this.end();
     this.time += delta / 60;
     const c = this.token.center;
-    const m = mousePoint({ x: c.x + 100, y: c.y });
+    const fixed = typeof this.aimAt === "function" ? this.aimAt() : this.aimAt;
+    const m = fixed ?? mousePoint({ x: c.x + 100, y: c.y });
     const aim = Math.atan2(m.y - c.y, m.x - c.x);
     const size = Math.max(this.token.w, this.token.h);
     const pulse = 1 + Math.sin(this.time * 4) * 0.06;

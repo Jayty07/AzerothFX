@@ -1,7 +1,8 @@
 /**
  * Azeroth Character Creator — the Foundry window (ApplicationV2).
  */
-import { STEPS, CLASSES, beatsFor, ELEMENT_COLORS } from "./data.js";
+import { STEPS, CLASSES } from "./data.js";
+import { ArenaDirector, plansFor, playOnBattlefield } from "./demo.js";
 import { renderApp, defaultState, validate, buildBiography, detailsFields, selectedOrigin } from "./render.js";
 
 export const MODULE_ID = "azeroth-character-creator";
@@ -104,29 +105,22 @@ export class CharacterCreator extends ApplicationV2 {
     this._stopArena();
     const arena = this.element.querySelector(".acc-arena");
     if (!arena || !this.draft.classKey) return;
-    const beats = beatsFor(this.draft.classKey, this.draft.spec);
-    const caption = arena.querySelector(".acc-arena-beat");
-    const items = this.element.querySelectorAll(".acc-beats li");
-    let i = 0;
-    const playBeat = () => {
-      const b = beats[i % beats.length];
-      arena.style.setProperty("--fx", ELEMENT_COLORS[b.element] ?? "#ffffff");
-      arena.className = arena.className.replace(/\bfx-[a-z]+\b|\bfx-crit-on\b/g, "").trim();
-      void arena.offsetWidth; // restart CSS animations
-      const style = b.style === "ranged" && b.weapon === "claw" ? "melee" : b.style;
-      arena.classList.add(`fx-${style}`);
-      if (b.crit) arena.classList.add("fx-crit-on");
-      if (caption) caption.textContent = `${b.label}`;
-      items.forEach((li, n) => li.classList.toggle("active", n === i % beats.length));
-      i += 1;
-    };
-    playBeat();
-    this._arenaTimer = setInterval(playBeat, 2200);
+    const plans = plansFor(this.draft.classKey, this.draft.spec);
+    const items = [...this.element.querySelectorAll(".acc-beats li")];
+    this._director = new ArenaDirector(this.element, plans, {
+      onBeat: (n) => items.forEach((li, k) => {
+        li.classList.toggle("active", k === n);
+        li.classList.remove("pressed");
+        if (k === n) { void li.offsetWidth; li.classList.add("pressed"); }
+      }),
+    });
+    items.forEach((li, k) => li.addEventListener("click", () => this._director?.jump(k)));
+    this._director.start();
   }
 
   _stopArena() {
-    if (this._arenaTimer) clearInterval(this._arenaTimer);
-    this._arenaTimer = null;
+    this._director?.stop();
+    this._director = null;
   }
 
   /* ------------------------------- actions ------------------------------ */
@@ -165,14 +159,16 @@ export class CharacterCreator extends ApplicationV2 {
   }
 
   static async onShowcase() {
-    const api = game.modules.get("azeroth-fx")?.api;
-    if (!api?.showcase) return ui.notifications.warn("Azeroth FX isn't active.");
+    const afx = game.modules.get("azeroth-fx");
+    const combat = game.modules.get("azeroth-combat");
+    if (!afx?.active && !combat?.active) return ui.notifications.warn("Azeroth FX isn't active.");
     if (!canvas?.ready) return ui.notifications.warn("Open a scene first, then watch the showcase.");
-    const beats = beatsFor(this.draft.classKey, this.draft.spec);
+    const plans = plansFor(this.draft.classKey, this.draft.spec);
     await this.minimize();
-    ui.notifications.info(`Showing ${CLASSES[this.draft.classKey].label} in combat. Only you can see this.`);
-    await api.showcase(beats, { local: true, gap: 900 });
-    setTimeout(() => this.maximize(), beats.length * 1700 + 1200);
+    const hint = canvas.tokens?.controlled?.length ? "" : " Tip: select a token (and target another) to watch it on them.";
+    ui.notifications.info(`Showing ${CLASSES[this.draft.classKey].label} in combat. Only you can see this.${hint}`);
+    try { await playOnBattlefield(plans); }
+    finally { setTimeout(() => this.maximize(), combat?.active ? 600 : plans.length * 1700 + 1200); }
   }
 
   static async onReset() {
