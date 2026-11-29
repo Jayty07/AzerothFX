@@ -1,0 +1,97 @@
+# Azeroth FX: WoW Class Animations for D&D 5e
+
+Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell and heal in the dnd5e system, themed to the 13 World of Warcraft classes in *D&D: World of Warcraft*. Built for the Honor's End campaign.
+
+**Requires:** Foundry VTT v13 or v14 · dnd5e 4.0 or later · [Sequencer](https://foundryvtt.com/packages/sequencer)
+**Recommended:** JB2A (the free `JB2A_DnD5e` module, or `jb2a_patreon` for more colors)
+
+## Install on the Forge (or any Foundry host)
+
+Foundry installs modules from a manifest URL, so the module needs a public home. GitHub is free:
+
+1. This repository is the module's home: https://github.com/Jayty07/AzerothFX
+2. Make a release: on GitHub, go to **Releases → Draft a new release**, tag it `v1.0.0`, and attach two files: `module.json` and a zip of this folder named `azeroth-fx.zip` (with `module.json` at the top level of the zip). The included workflow in `.github/workflows/release.yml` builds and attaches both for you when you publish a release.
+3. On the Forge, open your game's **Setup** screen → **Add-on Modules** → **Install Module**, paste `https://github.com/Jayty07/AzerothFX/releases/latest/download/module.json` in the Manifest URL box, and install.
+4. Install **Sequencer** and **JB2A** the same way (search for them in the list), then enable all three in your world.
+
+## How it works
+
+| What happens in dnd5e | What plays |
+| --- | --- |
+| A melee weapon attack is rolled | A swing animation for that weapon (greataxe, sword, mace, dagger...), from attacker to target; impact and hit sound on a hit; a miss whoosh on a miss |
+| A bow or crossbow attack | Arrow or bolt projectile, release sound, impact on hit |
+| A gun attack (musket, pistol, rifle, "boomstick", or the firearm property) | Muzzle flash, bullet, gunshot, impact |
+| A thrown weapon (dagger, handaxe, javelin) | The weapon flying to the target |
+| A spell attack | Cast circle, then a bolt in the spell's element (fire, frost, arcane, shadow, holy, nature, lightning, fel, void, unholy, lunar, chi, draconic) |
+| A saving-throw spell | A burst on each target |
+| A healing activity | A heal in the caster's class style |
+| A natural weapon (bite, claw) | Bite or claw animation |
+
+Hits and misses are judged against the target's AC, so missed projectiles fly past. Critical hits add class flavor.
+
+Target tokens first (press T over a token). Without a target, melee plays on the attacker and spells play a burst on the caster.
+
+## The 13 WoW classes
+
+The module reads each character's class and subclass and picks a theme. The *D&D: World of Warcraft* subclasses are detected by name:
+
+| WoW class | Detected from | Theme |
+| --- | --- | --- |
+| Warrior | Fighter, Barbarian | Heavy impacts; screen shake on crits |
+| Paladin | Paladin, Oath of the Holy | Holy flash on melee hits; holy spells |
+| Death Knight | Paladin: Oath of the Ebon Blade | Frost flash on melee hits; frost and unholy spells; shake on crits |
+| Hunter | Ranger | Nature magic; arrows and guns |
+| Demon Hunter | Ranger: Demon Hunter | Fel-green swings and fel bursts; all magic becomes fel |
+| Rogue | Rogue, Swashbuckler | Double slash on crits |
+| Priest | Cleric, Discipline Domain | Holy spells and heals |
+| Shadow Priest | Cleric: Shadow Domain | Void spells and heals |
+| Shaman | Barbarian: Path of the Elements | Lightning flash on melee hits; lightning and nature; tidal heals |
+| Mage | Wizard, Sorcerer | Arcane, fire and frost |
+| Warlock | Warlock | Shadow bolts; fire becomes fel |
+| Monk | Monk, Warrior of Mystic Brews | Flurry unarmed strikes; chi; mist heals |
+| Druid | Druid | Lunar (Moonfire) and nature; nature heals |
+| Evoker | Sorcerer: Draconic Sorcery, dracthyr only | Draconic fire; dream heals |
+
+NPCs without classes are guessed from their names (Kor'kron, Twilight, Grimtotem, Sentinel...) or fall back to their damage types.
+
+**To choose a theme by hand** (for class skins, or NPCs): right-click a token and click the wand button on the left of the token HUD.
+
+Named abilities get special treatment too: Moonfire, Rune Strike, Demon Spikes, Divine Shield, Shadow Bolt, Frostbolt, Chaos Bolt, Mind Blast, Chain Lightning, Smite, Death Coil, Pyroblast and more. See `NAMED` in `scripts/recipes.js`.
+
+## Sounds
+
+The module ships with no audio. In **Configure Settings → Azeroth FX** there is a file picker for each of the 26 sound categories: weapon swings, each damage type, bow, crossbow, gun, thrown, miss, crit, heal, and each spell element. Point them at audio files in your Forge asset library, or at Sequencer database paths from a sound library module.
+
+Free options include sound-effect library modules for Sequencer on the Foundry package list, and royalty-free sites such as freesound.org. Use sounds you have the rights to; don't rip audio from the game.
+
+## Swapping animations
+
+Every animation is a list of candidates in `scripts/recipes.js`. The first one that exists in your Sequencer database is used, so the same module works with free JB2A, Patreon JB2A, or your own files.
+
+To change one without editing code, use the **Recipe overrides (JSON)** setting:
+
+```json
+{"school.fel.projectile": "jb2a.eldritch_blast.green", "ranged.gun": "modules/my-fx/rifle-shot.webm"}
+```
+
+Use the **Sequencer Database Viewer** (in Sequencer's toolbar) to browse the paths you have.
+
+## Testing
+
+Select your token, target another, and run this in a script macro:
+
+```js
+const fx = game.modules.get("azeroth-fx").api;
+await fx.test("fel");            // any element: fire, frost, arcane, shadow, void, holy, nature, lightning, fel, unholy, lunar, chi, draconic
+await fx.test("melee:greataxe"); // any weapon key in recipes.js
+await fx.test("ranged:gun");     // bow, crossbow, gun, sling, dart
+await fx.test("heal:mist");      // holy, nature, tidal, mist, dream, shadow
+await fx.test("aura:holy");
+```
+
+Turn on **Debug logging** in the settings to see, in the browser console (F12), which class and animation were chosen for every roll.
+
+## Compatibility notes
+
+- Listens to `dnd5e.rollAttack` (dnd5e 5 and 6), `dnd5e.rollAttackV2` (dnd5e 4) and `dnd5e.postUseActivity`. If another animation module (such as Automated Animations) is also active, turn one of them off for the same items to avoid double effects.
+- Effects play for everyone; they are triggered only on the client that made the roll.

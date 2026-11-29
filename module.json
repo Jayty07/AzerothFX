@@ -1,0 +1,60 @@
+{
+  "id": "azeroth-fx",
+  "title": "Azeroth FX: WoW Class Animations for D&D 5e",
+  "description": "Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell and heal in the dnd5e system, themed to the 13 World of Warcraft classes from D&D: World of Warcraft. Built for the Honor's End campaign.",
+  "version": "1.0.0",
+  "authors": [
+    {
+      "name": "Honor's End"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "4.0.0"
+        }
+      }
+    ],
+    "requires": [
+      {
+        "id": "sequencer",
+        "type": "module",
+        "compatibility": {
+          "minimum": "3.0.0"
+        }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "JB2A_DnD5e",
+        "type": "module",
+        "reason": "Free animation library used for the default animations."
+      },
+      {
+        "id": "jb2a_patreon",
+        "type": "module",
+        "reason": "Adds more colors (fel green, shadow purple) and weapon variants."
+      }
+    ]
+  },
+  "url": "https://github.com/Jayty07/AzerothFX",
+  "manifest": "https://github.com/Jayty07/AzerothFX/releases/latest/download/module.json",
+  "download": "https://github.com/Jayty07/AzerothFX/releases/latest/download/azeroth-fx.zip"
+}
