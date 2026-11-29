@@ -55,6 +55,6 @@
     ]
   },
   "url": "https://github.com/Jayty07/AzerothFX",
-  "manifest": "https://github.com/Jayty07/AzerothFX/releases/latest/download/module.json",
-  "download": "https://github.com/Jayty07/AzerothFX/releases/latest/download/azeroth-fx.zip"
+  "manifest": "https://raw.githubusercontent.com/Jayty07/AzerothFX/main/module.json",
+  "download": "https://raw.githubusercontent.com/Jayty07/AzerothFX/main/azeroth-fx.zip"
 }

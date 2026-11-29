@@ -1,7 +1,8 @@
 name: Build release
 
 # Publish a GitHub release (tag like v1.0.1) and this workflow builds
-# azeroth-fx.zip, stamps the version and URLs into module.json, and attaches both.
+# azeroth-fx.zip, stamps the version into module.json, and attaches both.
+# The install manifest itself is served from the main branch (see README).
 
 on:
   release:
@@ -16,15 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Stamp version and URLs into module.json
+      - name: Stamp the release version into module.json
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          REPO="https://github.com/${GITHUB_REPOSITORY}"
-          jq --arg v "$VERSION" --arg url "$REPO" \
-             --arg manifest "$REPO/releases/latest/download/module.json" \
-             --arg download "$REPO/releases/download/${GITHUB_REF_NAME}/azeroth-fx.zip" \
-             '.version=$v | .url=$url | .manifest=$manifest | .download=$download' \
-             module.json > module.tmp && mv module.tmp module.json
+          jq --arg v "$VERSION" '.version=$v' module.json > module.tmp && mv module.tmp module.json
 
       - name: Zip the module
         run: zip -r azeroth-fx.zip module.json scripts lang README.md

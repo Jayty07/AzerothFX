@@ -10,8 +10,8 @@ Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell 
 Foundry installs modules from a manifest URL, so the module needs a public home. GitHub is free:
 
 1. This repository is the module's home: https://github.com/Jayty07/AzerothFX
-2. Make a release: on GitHub, go to **Releases → Draft a new release**, tag it `v1.0.0`, and attach two files: `module.json` and a zip of this folder named `azeroth-fx.zip` (with `module.json` at the top level of the zip). The included workflow in `.github/workflows/release.yml` builds and attaches both for you when you publish a release.
-3. On the Forge, open your game's **Setup** screen → **Add-on Modules** → **Install Module**, paste `https://github.com/Jayty07/AzerothFX/releases/latest/download/module.json` in the Manifest URL box, and install.
+2. The installable package, `azeroth-fx.zip`, lives in this repository next to `module.json`, so Foundry can install straight from the `main` branch. When you change the code, bump `version` in `module.json`, rebuild the zip (`zip -r azeroth-fx.zip module.json scripts lang README.md`), and push both. (Publishing GitHub releases also works; the workflow in `.github/workflows/release.yml` builds release assets.)
+3. On the Forge, open your game's **Setup** screen → **Add-on Modules** → **Install Module**, paste `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/module.json` in the Manifest URL box, and install.
 4. Install **Sequencer** and **JB2A** the same way (search for them in the list), then enable all three in your world.
 
 ## How it works
