@@ -3,7 +3,7 @@
  */
 import { PROFILES } from "./recipes.js";
 import { MODULE_ID, detectProfile } from "./classify.js";
-import { onAttackRoll, onActivityUse, test, resolve, recipe } from "./play.js";
+import { onAttackRoll, onActivityUse, test, resolve, recipe, showcase } from "./play.js";
 
 /** Sound categories. Each becomes a setting with an audio file picker. */
 export const SOUND_KEYS = {
@@ -80,6 +80,7 @@ Hooks.once("ready", () => {
 
   game.modules.get(MODULE_ID).api = {
     test,
+    showcase,
     resolve,
     recipe,
     profiles: PROFILES,

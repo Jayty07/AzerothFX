@@ -5,6 +5,10 @@ Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell 
 **Requires:** Foundry VTT v13 or v14 · dnd5e 4.0 or later · [Sequencer](https://foundryvtt.com/packages/sequencer)
 **Recommended:** JB2A (the free `JB2A_DnD5e` module, or `jb2a_patreon` for more colors)
 
+## Also in this repository
+
+**[Azeroth Character Creator](character-creator/README.md)**: a WoW-style character creator for the same campaign. Its class step plays an Azeroth FX showcase of each class. Manifest: `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/character-creator/module.json`
+
 ## Install on the Forge (or any Foundry host)
 
 Foundry installs modules from a manifest URL, so the module needs a public home. GitHub is free:
@@ -75,6 +79,10 @@ To change one without editing code, use the **Recipe overrides (JSON)** setting:
 ```
 
 Use the **Sequencer Database Viewer** (in Sequencer's toolbar) to browse the paths you have.
+
+## Class showcase
+
+`game.modules.get("azeroth-fx").api.showcase(beats, { local: true })` plays a short sequence of class moves in the middle of the current view, with no tokens needed, for this user only. The Azeroth Character Creator uses it for its **Watch on the battlefield** button. A beat looks like `{ style: "projectile", school: "fel" }`; see the comment above `showcase` in `scripts/play.js`.
 
 ## Testing
 

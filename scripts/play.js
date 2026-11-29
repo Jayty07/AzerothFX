@@ -71,11 +71,60 @@ function newSequence() {
   return new Sequence({ moduleName: MODULE_ID, softFail: true });
 }
 
+// While building a showcase, effects and sounds are shown only to this user.
+let LOCAL_ONLY = false;
+const forMe = (section) => {
+  if (!LOCAL_ONLY) return;
+  try {
+    section.forUsers?.([game.user.id]);
+  } catch {
+    /* older Sequencer */
+  }
+};
+
+/** A map point ({x, y}) rather than a token or other placeable. */
+const isPoint = (o) => !!o && typeof o.x === "number" && typeof o.y === "number" && !o.document;
+
+/**
+ * Wrap a Sequencer effect so it also works when anchored to a bare map point:
+ * scaleToObject becomes a grid-unit size and attachTo becomes atLocation.
+ */
+function pointSafe(e) {
+  let anchor = null;
+  const proxy = new Proxy(e, {
+    get(target, prop) {
+      if (prop === "atLocation" || prop === "attachTo") {
+        return (obj, ...rest) => {
+          anchor = obj;
+          if (prop === "attachTo" && isPoint(obj)) target.atLocation(obj, ...rest);
+          else target[prop](obj, ...rest);
+          return proxy;
+        };
+      }
+      if (prop === "scaleToObject") {
+        return (factor, ...rest) => {
+          if (isPoint(anchor)) target.size(factor ?? 1, { gridUnits: true });
+          else target.scaleToObject(factor, ...rest);
+          return proxy;
+        };
+      }
+      const value = target[prop];
+      if (typeof value !== "function") return value;
+      return (...args) => {
+        const result = value.apply(target, args);
+        return result === target ? proxy : result;
+      };
+    },
+  });
+  return proxy;
+}
+
 function addSound(seq, key, extra = {}) {
   const path = sound(key);
   if (!path) return;
   const s = seq.sound().file(path).volume(setting("volume") ?? 0.6);
   if (extra.delay) s.delay(extra.delay);
+  forMe(s);
 }
 
 function addEffect(seq, candidates, configure) {
@@ -84,7 +133,8 @@ function addEffect(seq, candidates, configure) {
     debug("no animation found for", candidates);
     return null;
   }
-  const e = seq.effect().file(entry.path);
+  const e = pointSafe(seq.effect().file(entry.path));
+  forMe(e);
   if (entry.hue) {
     try {
       e.filter("ColorMatrix", { hue: entry.hue });
@@ -307,11 +357,77 @@ export async function onActivityUse(activity) {
   await play(seq);
 }
 
-async function play(seq) {
+async function play(seq, local = false) {
   try {
-    await seq.play();
+    await seq.play(local ? { local: true } : undefined);
   } catch (e) {
     console.warn(`${MODULE_ID} | effect failed`, e);
+  }
+}
+
+/* ------------------------------ showcase ----------------------------- */
+
+/**
+ * Play a class combat showcase: a list of beats, one after another.
+ * Used by the Azeroth Character Creator's "Watch on the battlefield" button.
+ *
+ * A beat is { style, weapon, dmg, school, heal, extra, hue, crit, critStyle }:
+ *   style "melee"  — weapon swing (weapon = dnd5e base weapon id, or unarmed/claw/flurry)
+ *   style "ranged" — bow/crossbow/thrown (weapon = bow, crossbow, dagger...)
+ *   style "gun"    — firearm shot
+ *   style "projectile" / "burst" — spell in an element (school = fire, frost, fel...)
+ *   style "heal"   — heal style (heal = holy, nature, tidal, mist, dream, shadow)
+ *   style "buff"   — aura on the caster (school = fel, holy, frost)
+ *   extra: element flash on melee hits; hue: hue shift on swings; crit: true for a critical hit
+ *
+ * Source and target default to two points in the middle of the current view,
+ * so no tokens are needed. By default only the user who runs it sees and hears it.
+ */
+export async function showcase(beats = [], { source, target, local = true, gap = 700 } = {}) {
+  if (!canvas?.ready) return ui.notifications.warn("Azeroth FX: open a scene first to watch the showcase.");
+  const grid = canvas.grid?.size ?? 100;
+  const cx = canvas.stage?.pivot?.x ?? canvas.dimensions?.width / 2 ?? 0;
+  const cy = canvas.stage?.pivot?.y ?? canvas.dimensions?.height / 2 ?? 0;
+  source ??= { x: cx - grid * 2.5, y: cy };
+  target ??= { x: cx + grid * 2.5, y: cy };
+
+  LOCAL_ONLY = local;
+  let seq;
+  try {
+    seq = newSequence();
+    for (const beat of beats) {
+      buildBeat(seq, beat, source, target);
+      seq.wait(gap);
+    }
+  } finally {
+    LOCAL_ONLY = false;
+  }
+  await play(seq, local);
+}
+
+function buildBeat(seq, b, source, target) {
+  const profile = { meleeExtra: b.extra ?? null, meleeHue: b.hue ?? null, crit: b.critStyle ?? "shake" };
+  switch (b.style) {
+    case "melee":
+      return weaponSequence(seq, {
+        source, targets: [target], profile, hits: [true], crit: !!b.crit,
+        info: { kind: "melee", sub: b.weapon ?? "slashing", base: b.weapon, dmg: b.dmg ?? "slashing" },
+      });
+    case "ranged":
+    case "gun":
+      return weaponSequence(seq, {
+        source, targets: [target], profile, hits: [true], crit: !!b.crit,
+        info: { kind: "ranged", sub: b.style === "gun" ? "gun" : b.weapon ?? "bow", base: b.weapon },
+      });
+    case "projectile":
+    case "burst":
+      return spellSequence(seq, { source, targets: [target], school: b.school ?? "arcane", mode: b.style });
+    case "heal":
+      return healSequence(seq, { source, targets: [source], style: b.heal ?? "holy" });
+    case "buff":
+      return auraSequence(seq, { source, aura: RECIPES.aura[b.school] ? b.school : "generic" });
+    default:
+      return null;
   }
 }
 

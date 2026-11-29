@@ -1,0 +1,233 @@
+/* Azeroth Character Creator */
+.azeroth-cc {
+  --acc-gold: #d4af37;
+  --acc-gold-dim: #8a7128;
+  --acc-ink: #f3e9d2;
+  --acc-muted: #b9ab8c;
+  --acc-panel: rgba(12, 10, 8, 0.82);
+  --acc-accent: #c9a227;
+  min-width: 900px;
+  min-height: 600px;
+}
+.azeroth-cc .window-content { padding: 0; overflow: hidden; background: #0b0a09; color: var(--acc-ink); }
+.azeroth-cc button { font-family: inherit; }
+
+.acc-shell {
+  display: grid;
+  grid-template-columns: 210px 1fr 330px;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  font-family: "Signika", sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--acc-accent) 35%, transparent), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.9), transparent 70%),
+    linear-gradient(180deg, #17120d, #0b0a09);
+}
+.acc-faction-horde { --acc-accent: #b3261e; }
+.acc-faction-alliance { --acc-accent: #2a5db0; }
+.acc-faction-neutral { --acc-accent: #c9a227; }
+
+/* left navigation */
+.acc-nav { grid-row: 1; overflow-y: auto; padding: 12px 10px; border-right: 1px solid var(--acc-gold-dim); background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.25)); }
+.acc-brand { font-family: "Modesto Condensed", serif; font-size: 26px; line-height: 1; color: var(--acc-gold); text-align: center; margin-bottom: 12px; text-shadow: 0 0 10px rgba(212,175,55,.35); }
+.acc-brand small { font-size: 14px; color: var(--acc-muted); letter-spacing: .08em; text-transform: uppercase; }
+.acc-nav-group { margin: 12px 4px 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc-gold-dim); }
+.acc-nav-step { display: flex; align-items: center; gap: 8px; width: 100%; margin: 2px 0; padding: 6px 8px; text-align: left; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--acc-ink); font-size: 13px; line-height: 1.2; }
+.acc-nav-step:hover { background: rgba(212,175,55,.08); border-color: rgba(212,175,55,.25); }
+.acc-nav-step.active { background: linear-gradient(90deg, color-mix(in srgb, var(--acc-accent) 55%, transparent), transparent); border-color: var(--acc-gold-dim); color: #fff; }
+.acc-nav-step.done i { margin-left: auto; color: #7ddc7a; font-size: 11px; }
+.acc-nav-icon { width: 18px; text-align: center; }
+.acc-progress { position: relative; margin-top: 14px; height: 18px; border: 1px solid var(--acc-gold-dim); border-radius: 9px; background: #000; overflow: hidden; }
+.acc-progress-bar { height: 100%; background: linear-gradient(90deg, var(--acc-gold-dim), var(--acc-gold)); }
+.acc-progress span { position: absolute; inset: 0; font-size: 10px; text-align: center; line-height: 16px; color: #fff; text-shadow: 0 0 3px #000; }
+
+/* main and side panels */
+.acc-main { grid-row: 1; overflow-y: auto; padding: 16px 22px 24px; }
+.acc-side { grid-row: 1; overflow-y: auto; padding: 16px 18px; border-left: 1px solid var(--acc-gold-dim); background: var(--acc-panel); font-size: 13px; line-height: 1.45; }
+.acc-side h3 { font-family: "Modesto Condensed", serif; font-size: 24px; color: var(--acc-gold); border-bottom: 1px solid var(--acc-gold-dim); margin: 0 0 8px; padding-bottom: 4px; }
+.acc-title { font-family: "Modesto Condensed", serif; font-size: 30px; color: var(--acc-gold); text-align: center; border: none; margin: 0 0 14px; text-shadow: 0 2px 6px #000; }
+.acc-note { color: var(--acc-muted); font-size: 12px; font-style: italic; }
+.acc-warn { color: #ffcf7a; font-size: 12.5px; }
+.acc-hook { border-left: 3px solid var(--acc-gold); padding-left: 8px; color: #f7e3a8; }
+.acc-label { display: block; margin: 10px 0 3px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc-gold); }
+.acc-sublabel { display: block; margin: 0 0 2px; font-size: 12px; color: var(--acc-muted); }
+.azeroth-cc input[type="text"], .azeroth-cc textarea, .azeroth-cc select {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--acc-gold-dim); border-radius: 4px;
+  background: rgba(0,0,0,.55); color: var(--acc-ink); font-size: 13px; font-family: inherit;
+}
+.azeroth-cc textarea { resize: vertical; min-height: 54px; }
+.azeroth-cc input:focus, .azeroth-cc textarea:focus, .azeroth-cc select:focus { outline: none; border-color: var(--acc-gold); box-shadow: 0 0 6px rgba(212,175,55,.45); }
+.acc-check { display: flex; align-items: center; gap: 6px; margin: 10px 0; font-size: 13px; }
+.acc-check input { width: auto; }
+
+/* footer */
+.acc-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-top: 1px solid var(--acc-gold-dim); background: rgba(0,0,0,.6); }
+.acc-step-count { color: var(--acc-muted); font-size: 12px; letter-spacing: .06em; }
+.acc-btn { min-width: 120px; padding: 7px 14px; border: 1px solid var(--acc-gold-dim); border-radius: 4px; background: linear-gradient(180deg, #2b2116, #15100b); color: var(--acc-ink); font-size: 14px; cursor: pointer; }
+.acc-btn:hover:not([disabled]) { border-color: var(--acc-gold); box-shadow: 0 0 8px rgba(212,175,55,.35); }
+.acc-btn[disabled] { opacity: .4; cursor: default; }
+.acc-btn-gold { background: linear-gradient(180deg, #8a1d14, #4a0d08); border-color: var(--acc-gold); color: #fff3cf; font-family: "Modesto Condensed", serif; font-size: 18px; letter-spacing: .04em; }
+.acc-faction-alliance .acc-btn-gold { background: linear-gradient(180deg, #24508f, #0f2648); }
+.acc-btn-small { min-width: 0; padding: 3px 10px; font-size: 12px; }
+.acc-btn-ghost { margin-top: 16px; background: transparent; }
+
+/* faction cards */
+.acc-faction-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.acc-faction-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 380px; padding: 28px 12px; border: 2px solid var(--acc-gold-dim); border-radius: 10px; background: rgba(0,0,0,.5); color: var(--acc-ink); cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.acc-faction-card:hover { transform: translateY(-3px); }
+.acc-fc-horde { background: radial-gradient(circle at 50% 30%, rgba(179,38,30,.55), rgba(0,0,0,.6) 70%); }
+.acc-fc-alliance { background: radial-gradient(circle at 50% 30%, rgba(42,93,176,.55), rgba(0,0,0,.6) 70%); }
+.acc-fc-neutral { background: radial-gradient(circle at 50% 30%, rgba(201,162,39,.4), rgba(0,0,0,.6) 70%); }
+.acc-faction-card.selected { border-color: var(--acc-gold); box-shadow: 0 0 18px rgba(212,175,55,.55), inset 0 0 20px rgba(212,175,55,.2); }
+.acc-crest { font-size: 96px; color: var(--acc-gold); text-shadow: 0 0 14px rgba(0,0,0,.9); }
+.acc-faction-name { font-family: "Modesto Condensed", serif; font-size: 34px; color: #fff3cf; }
+.acc-faction-motto { font-size: 12px; color: var(--acc-muted); font-style: italic; text-align: center; }
+
+/* tiles (species, class) */
+.acc-group { margin-bottom: 14px; }
+.acc-group-title { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc-gold-dim); border-bottom: 1px solid rgba(138,113,40,.4); margin-bottom: 8px; padding-bottom: 2px; }
+.acc-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.acc-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--acc-ink); cursor: pointer; }
+.acc-tile:hover .acc-tile-crest { box-shadow: 0 0 12px rgba(212,175,55,.6); }
+.acc-tile-crest { display: grid; place-items: center; width: 58px; height: 58px; border: 2px solid var(--acc-gold-dim); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a2c1c, #0d0a07); font-size: 24px; color: var(--acc-gold); }
+.acc-tile.selected .acc-tile-crest { border-color: var(--acc-gold); box-shadow: 0 0 16px rgba(212,175,55,.8); }
+.acc-tile.selected .acc-tile-name { color: #fff3cf; }
+.acc-tile-name { font-size: 12.5px; text-align: center; }
+.acc-class-crest { border-color: var(--class-color); color: var(--class-color); font-family: "Modesto Condensed", serif; font-size: 22px; }
+.acc-class-tile.selected .acc-class-crest { box-shadow: 0 0 16px var(--class-color); }
+.acc-class-tile .acc-tile-name { color: var(--class-color); }
+.acc-class-tile.locked { opacity: .35; filter: grayscale(.7); }
+.acc-hero-badge { position: absolute; top: 4px; right: 6px; padding: 0 4px; border-radius: 3px; background: var(--acc-gold); color: #1a1208; font-size: 9px; font-weight: bold; text-transform: uppercase; }
+.acc-class-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+
+.acc-chips, .acc-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.acc-chip { padding: 4px 10px; border: 1px solid var(--acc-gold-dim); border-radius: 14px; background: rgba(0,0,0,.4); color: var(--acc-ink); font-size: 12px; cursor: pointer; }
+.acc-chip.selected { border-color: var(--acc-gold); background: color-mix(in srgb, var(--acc-accent) 50%, #000); color: #fff; }
+
+/* combat preview */
+.acc-preview { margin-top: 14px; border: 1px solid var(--acc-gold-dim); border-radius: 8px; background: rgba(0,0,0,.45); padding: 8px; }
+.acc-preview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--acc-gold); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.acc-arena-empty { padding: 40px; text-align: center; color: var(--acc-muted); }
+.acc-arena { position: relative; --fx: #ffffff; border-radius: 6px; overflow: hidden; }
+.acc-arena svg { display: block; width: 100%; height: auto; }
+.acc-arena .acc-sky-top { stop-color: #2a2418; }
+.acc-arena .acc-sky-bottom { stop-color: #5a4524; }
+.acc-arena-horde .acc-sky-top { stop-color: #2a0b08; }
+.acc-arena-horde .acc-sky-bottom { stop-color: #7a2a12; }
+.acc-arena-alliance .acc-sky-top { stop-color: #0b1530; }
+.acc-arena-alliance .acc-sky-bottom { stop-color: #33547e; }
+.acc-hills { fill: rgba(0,0,0,.45); }
+.acc-ground { fill: #241a10; }
+.acc-post { fill: #6b4a2a; }
+.acc-sack { fill: #b59a62; stroke: #6b5530; stroke-width: 2; }
+.acc-shadow { fill: rgba(0,0,0,.5); }
+.acc-cloak { fill: color-mix(in srgb, var(--class-color) 35%, #120d09); }
+.acc-body, .acc-legs, .acc-head { fill: #1c1510; stroke: var(--class-color); stroke-width: 2; }
+.acc-arm, .acc-weapon, .acc-string { stroke: #d9c9a0; stroke-width: 4; stroke-linecap: round; fill: none; }
+.acc-string { stroke-width: 1; }
+.acc-weapon-head { fill: #d9c9a0; }
+.acc-orb { fill: var(--fx); filter: drop-shadow(0 0 6px var(--fx)); }
+.acc-champion, .acc-dummy, .acc-fx * { transform-box: fill-box; transform-origin: center; }
+.acc-fx > * { opacity: 0; }
+.fx-trail, .fx-streak { stroke: var(--fx); stroke-width: 3; stroke-linecap: round; fill: none; stroke-dasharray: 300; stroke-dashoffset: 300; }
+.fx-arrow { stroke: #e9dcb8; stroke-width: 3; fill: none; stroke-linecap: round; }
+.fx-slash { stroke: var(--fx); stroke-width: 6; stroke-linecap: round; fill: none; stroke-dasharray: 140; stroke-dashoffset: 140; filter: drop-shadow(0 0 6px var(--fx)); }
+.fx-aura { fill: none; stroke: var(--fx); stroke-width: 4; filter: drop-shadow(0 0 10px var(--fx)); }
+.fx-heal circle { fill: var(--fx); filter: drop-shadow(0 0 5px var(--fx)); }
+.fx-crit { fill: #ffd34d; font-family: "Modesto Condensed", serif; font-size: 26px; font-weight: bold; stroke: #3a1d00; stroke-width: 1; }
+.acc-arena-caption { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: "Modesto Condensed", serif; font-size: 22px; color: #fff; text-shadow: 0 0 6px var(--fx), 0 2px 3px #000; pointer-events: none; }
+.acc-beats { display: flex; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.acc-beats li { flex: 1; padding: 4px 6px; border: 1px solid rgba(255,255,255,.15); border-left: 4px solid var(--fx); border-radius: 4px; color: var(--acc-muted); }
+.acc-beats li.active { color: #fff; border-color: var(--fx); box-shadow: 0 0 8px color-mix(in srgb, var(--fx) 60%, transparent); }
+
+/* melee: lunge, slash, impact */
+.acc-arena.fx-melee .acc-champion { animation: acc-lunge 1.3s ease-in-out; }
+.acc-arena.fx-melee .fx-slash { animation: acc-slash 1.3s ease-out; }
+.acc-arena.fx-melee .fx-impact { animation: acc-pop 1.3s ease-out; animation-delay: .1s; }
+.acc-arena.fx-melee .acc-dummy { animation: acc-hit 1.3s ease-out; }
+/* ranged: arrow flight */
+.acc-arena.fx-ranged .fx-arrow { animation: acc-arrow .9s linear; }
+.acc-arena.fx-ranged .fx-impact { animation: acc-pop-late 1.2s ease-out; }
+.acc-arena.fx-ranged .acc-dummy { animation: acc-hit-late 1.2s ease-out; }
+/* gun: muzzle flash and tracer */
+.acc-arena.fx-gun .fx-flash { animation: acc-flash .5s ease-out; }
+.acc-arena.fx-gun .fx-streak { animation: acc-streak .6s ease-out; }
+.acc-arena.fx-gun .fx-impact { animation: acc-pop-quick 1s ease-out; }
+.acc-arena.fx-gun .acc-dummy { animation: acc-hit-quick 1s ease-out; }
+/* spells */
+.acc-arena.fx-projectile .acc-orb, .acc-arena.fx-burst .acc-orb { animation: acc-charge 1.2s ease-in-out; }
+.acc-arena.fx-projectile .fx-orb { animation: acc-orb 1.1s ease-in; }
+.acc-arena.fx-projectile .fx-trail { animation: acc-trail 1.1s ease-in; }
+.acc-arena.fx-projectile .fx-impact { animation: acc-pop-late 1.5s ease-out; }
+.acc-arena.fx-projectile .acc-dummy { animation: acc-hit-late 1.5s ease-out; }
+.acc-arena.fx-burst .fx-burst { animation: acc-burst 1.4s ease-out; }
+.acc-arena.fx-burst .acc-dummy { animation: acc-hit-late 1.4s ease-out; }
+.acc-arena.fx-heal .fx-heal circle { animation: acc-rise 1.6s ease-out; }
+.acc-arena.fx-heal .fx-heal circle:nth-child(2) { animation-delay: .15s; }
+.acc-arena.fx-heal .fx-heal circle:nth-child(3) { animation-delay: .3s; }
+.acc-arena.fx-heal .fx-heal circle:nth-child(4) { animation-delay: .45s; }
+.acc-arena.fx-heal .fx-heal circle:nth-child(5) { animation-delay: .6s; }
+.acc-arena.fx-heal .fx-heal, .acc-arena.fx-heal .fx-aura { opacity: 1; }
+.acc-arena.fx-heal .fx-aura { animation: acc-aura-soft 1.6s ease-out; }
+.acc-arena.fx-buff .fx-aura { animation: acc-aura 1.6s ease-out; }
+.acc-arena.fx-crit-on svg { animation: acc-shake .45s .35s; }
+.acc-arena.fx-crit-on .fx-crit { animation: acc-crit 1.4s ease-out .3s; }
+.acc-arena.fx-crit-on .fx-slash-2 { animation-delay: .15s; }
+
+@keyframes acc-lunge { 0%,100% { transform: translateX(0); } 35%,55% { transform: translateX(255px); } }
+@keyframes acc-slash { 0%,30% { opacity: 0; stroke-dashoffset: 140; } 40% { opacity: 1; } 55% { opacity: 1; stroke-dashoffset: 0; } 80%,100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes acc-pop { 0%,38% { opacity: 0; transform: scale(.2); } 48% { opacity: 1; transform: scale(1); } 75%,100% { opacity: 0; transform: scale(1.6); } }
+@keyframes acc-pop-late { 0%,62% { opacity: 0; transform: scale(.2); } 72% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes acc-pop-quick { 0%,28% { opacity: 0; transform: scale(.2); } 38% { opacity: 1; transform: scale(1); } 80%,100% { opacity: 0; transform: scale(1.5); } }
+@keyframes acc-hit { 0%,42%,70%,100% { transform: translateX(0) rotate(0); } 48% { transform: translateX(10px) rotate(4deg); } 56% { transform: translateX(-4px) rotate(-2deg); } }
+@keyframes acc-hit-late { 0%,64%,92%,100% { transform: translateX(0) rotate(0); } 70% { transform: translateX(10px) rotate(4deg); } 78% { transform: translateX(-4px) rotate(-2deg); } }
+@keyframes acc-hit-quick { 0%,30%,60%,100% { transform: translateX(0); } 38% { transform: translateX(9px) rotate(3deg); } 46% { transform: translateX(-3px); } }
+@keyframes acc-arrow { 0% { opacity: 1; transform: translateX(0); } 90% { opacity: 1; transform: translateX(262px) translateY(12px); } 100% { opacity: 0; transform: translateX(262px) translateY(12px); } }
+@keyframes acc-flash { 0% { opacity: 1; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes acc-streak { 0% { opacity: 1; stroke-dashoffset: 300; } 50% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes acc-charge { 0%,100% { transform: scale(1); } 30% { transform: scale(1.8); } }
+@keyframes acc-orb { 0%,20% { opacity: 0; transform: translate(0,0) scale(.5); } 25% { opacity: 1; transform: translate(0,0) scale(1); } 90% { opacity: 1; transform: translate(290px,20px) scale(1.2); } 100% { opacity: 0; transform: translate(290px,20px) scale(1.4); } }
+@keyframes acc-trail { 0%,20% { opacity: 0; stroke-dashoffset: 300; } 30% { opacity: .9; } 90% { opacity: .6; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes acc-burst { 0%,20% { opacity: 0; transform: scale(.1); } 40% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes acc-rise { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-110px); } }
+@keyframes acc-aura-soft { 0% { opacity: 0; } 40% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes acc-aura { 0% { opacity: 0; transform: scale(.6); } 35% { opacity: 1; transform: scale(1.05); } 70% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes acc-shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-5px,2px); } 50% { transform: translate(5px,-2px); } 75% { transform: translate(-3px,1px); } }
+@keyframes acc-crit { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.2); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .acc-arena * { animation: none !important; } .acc-arena .fx-impact { opacity: .8; } }
+
+/* origin cards */
+.acc-origin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.acc-origin { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--acc-gold-dim); border-left: 4px solid var(--acc-gold-dim); border-radius: 4px; background: rgba(0,0,0,.45); color: var(--acc-ink); text-align: left; cursor: pointer; }
+.acc-of-horde { border-left-color: #b3261e; }
+.acc-of-alliance { border-left-color: #2a5db0; }
+.acc-of-neutral { border-left-color: #c9a227; }
+.acc-origin:hover { background: rgba(212,175,55,.08); }
+.acc-origin.selected { border-color: var(--acc-gold); box-shadow: 0 0 10px rgba(212,175,55,.45); }
+.acc-origin-name { font-size: 13.5px; color: #fff3cf; }
+.acc-origin-meta, .acc-origin-region { font-size: 11px; color: var(--acc-muted); }
+.acc-origin-custom { width: 100%; }
+
+/* identity and questions */
+.acc-field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 18px; }
+.acc-field.required .acc-label { color: #ffd77a; }
+.acc-question { margin-bottom: 16px; padding: 10px 12px; border: 1px solid rgba(138,113,40,.45); border-radius: 6px; background: rgba(0,0,0,.35); }
+.acc-q { font-size: 15px; color: #fff3cf; margin-bottom: 2px; }
+.acc-hint { font-size: 12px; color: var(--acc-muted); font-style: italic; margin-bottom: 6px; }
+.acc-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+
+/* review */
+.acc-review-card { max-width: 560px; margin: 0 auto; padding: 18px 22px; border: 2px solid var(--class-color); border-radius: 10px; background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--class-color) 25%, transparent), rgba(0,0,0,.6) 70%); }
+.acc-review-name { font-family: "Modesto Condensed", serif; font-size: 36px; color: #fff3cf; text-align: center; }
+.acc-review-sub { text-align: center; color: var(--class-color); margin-bottom: 10px; }
+.acc-review-table { width: 100%; border-collapse: collapse; background: transparent; border: none; }
+.acc-review-table th { width: 110px; text-align: left; color: var(--acc-gold); font-weight: normal; padding: 4px 6px; background: transparent; }
+.acc-review-table td { padding: 4px 6px; }
+.acc-missing { color: #c46; }
+.acc-problems { max-width: 560px; margin: 14px auto 0; padding: 10px 14px; border: 1px solid #a33; border-radius: 6px; background: rgba(120,20,20,.3); }
+.acc-problems a { color: #ffd0a0; cursor: pointer; text-decoration: underline; }
+
+/* sidebar button */
+.azeroth-cc-open { flex: 1 1 100%; margin-top: 4px; border: 1px solid #8a7128; background: linear-gradient(180deg, #3a2412, #1b120a); color: #f3e9d2; }
+/* keep each animation's first frame during delays and its last frame after it ends */
+.acc-arena * { animation-fill-mode: both; }
