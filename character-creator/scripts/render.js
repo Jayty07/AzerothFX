@@ -215,8 +215,9 @@ function renderClass(state, ctx) {
       ${c ? (ctx.afx
         ? `<button type="button" class="acc-btn acc-btn-small" data-action="showcase"><i class="fa-solid fa-wand-sparkles"></i> Watch on the battlefield</button>`
         : `<span class="acc-note">Install Azeroth FX to watch this on the map.</span>`) : ""}</div>
+      ${c ? `<p class="acc-note acc-preview-note">This is how each move plays with Azeroth Combat: confirm, ready stance, aim, Confirm, and the status it leaves. Click a move to replay it.</p>` : ""}
       ${arena}
-      ${c ? `<ol class="acc-beats">${beats.map((b, i) => `<li data-beat="${i}" style="--fx:${ELEMENT_COLORS[b.element] ?? "#fff"}">${esc(b.label)}</li>`).join("")}</ol>` : ""}
+      ${c ? `<ol class="acc-beats">${beats.map((b, i) => `<li data-beat="${i}" style="--fx:${ELEMENT_COLORS[b.element] ?? "#fff"}" data-tooltip="Play this move"><span class="acc-beat-icon"><i class="${beatIcon(b)}"></i>${b.crit ? '<b class="acc-beat-crit">!</b>' : ""}</span><span class="acc-beat-label">${esc(b.label)}</span></li>`).join("")}</ol>` : ""}
     </div>`;
 
   let side = `<h3>Choose a class</h3><p>The book brings all 13 World of Warcraft classes to D&D, built on the Player's Handbook classes with new subclasses and class skins.</p>`;
@@ -233,7 +234,19 @@ function renderClass(state, ctx) {
   return { main, side };
 }
 
-/** A 2D combat stage: the champion, a training dummy, and an effects layer. */
+/** Icon for a move in the preview's action-bar strip. */
+function beatIcon(b) {
+  if (b.weapon === "claw" || b.weapon === "bite") return "fa-solid fa-paw";
+  if (b.weapon === "dagger") return "fa-solid fa-khanda";
+  if (b.weapon === "flurry" || b.weapon === "unarmed") return "fa-solid fa-hand-fist";
+  return { melee: "fa-solid fa-gavel", ranged: "fa-solid fa-bullseye", gun: "fa-solid fa-gun", projectile: "fa-solid fa-meteor", burst: "fa-solid fa-burst", heal: "fa-solid fa-hand-holding-heart", buff: "fa-solid fa-shield-heart" }[b.style] ?? "fa-solid fa-star";
+}
+
+/**
+ * A 2D combat stage: the champion, a training dummy, an effects layer, and the
+ * Azeroth Combat pieces (stance, range ring, reticle, area, popup, banner, Confirm, status aura).
+ * scripts/demo.js drives it.
+ */
 export function renderArena(classKey, spec, faction) {
   const c = CLASSES[classKey];
   const pose = c.pose;
@@ -247,17 +260,46 @@ export function renderArena(classKey, spec, faction) {
     <svg viewBox="0 0 600 230" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(c.label)} combat preview">
       <defs>
         <radialGradient id="acc-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="white" stop-opacity="0.95"/><stop offset="45%" stop-color="var(--fx)" stop-opacity="0.85"/><stop offset="100%" stop-color="var(--fx)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="acc-st-glow" cx="50%" cy="50%" r="50%"><stop offset="40%" stop-color="var(--st)" stop-opacity="0"/><stop offset="80%" stop-color="var(--st)" stop-opacity="0.55"/><stop offset="100%" stop-color="var(--st)" stop-opacity="0"/></radialGradient>
         <linearGradient id="acc-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="acc-sky-top"/><stop offset="100%" class="acc-sky-bottom"/></linearGradient>
       </defs>
       <rect x="0" y="0" width="600" height="230" fill="url(#acc-sky)"/>
       <path class="acc-hills" d="M0 170 Q80 130 160 160 T330 150 T480 158 T600 145 L600 230 L0 230 Z"/>
       <rect class="acc-ground" x="0" y="185" width="600" height="45"/>
+
+      <!-- targeting on the ground -->
+      <ellipse class="acc-range" cx="130" cy="188" rx="420" ry="44"/>
+      <g class="acc-area">
+        <ellipse class="ar-circle" cx="478" cy="182" rx="78" ry="18"/>
+        <ellipse class="ar-burst" cx="130" cy="186" rx="120" ry="24"/>
+        <path class="ar-cone" d="M150 160 L520 92 Q560 140 520 200 Z"/>
+        <path class="ar-line" d="M150 112 L590 112 L590 142 L150 142 Z"/>
+      </g>
+      <ellipse class="acc-target-ring" cx="478" cy="188" rx="36" ry="8"/>
+      <ellipse class="acc-self-ring" cx="130" cy="188" rx="42" ry="9"/>
+
+      <!-- status auras -->
+      <ellipse class="acc-status acc-status-target" cx="478" cy="130" rx="46" ry="70" fill="url(#acc-st-glow)"/>
+      <ellipse class="acc-status acc-status-self" cx="130" cy="126" rx="48" ry="74" fill="url(#acc-st-glow)"/>
+
       <g class="acc-dummy">
         <rect x="474" y="96" width="8" height="92" class="acc-post"/>
         <rect x="452" y="110" width="52" height="10" rx="3" class="acc-post"/>
         <ellipse cx="478" cy="92" rx="18" ry="20" class="acc-sack"/>
         <ellipse cx="478" cy="140" rx="22" ry="30" class="acc-sack"/>
       </g>
+
+      <!-- ready stance: spell aura and weapons held behind -->
+      <g class="acc-stance">
+        <g class="st-aura">
+          <ellipse cx="130" cy="186" rx="46" ry="10" class="st-ring"/>
+          <ellipse cx="130" cy="186" rx="34" ry="7" class="st-ring st-ring-2"/>
+          <ellipse cx="130" cy="126" rx="40" ry="66" class="st-veil"/>
+        </g>
+        <g class="st-main" transform="translate(118 102) rotate(32)"></g>
+        <g class="st-off" transform="translate(110 108) rotate(-38)"></g>
+      </g>
+
       <g class="acc-champion acc-pose-${pose}">
         <ellipse cx="130" cy="188" rx="34" ry="6" class="acc-shadow"/>
         <path class="acc-cloak" d="M112 80 Q100 140 98 186 L162 186 Q158 140 148 80 Z"/>
@@ -267,6 +309,8 @@ export function renderArena(classKey, spec, faction) {
         <path class="acc-arm" d="M144 92 L160 104"/>
         ${weapon}
       </g>
+      <g class="acc-stance-front"><g class="st-front"></g></g>
+
       <g class="acc-fx">
         <circle class="fx-orb" cx="180" cy="100" r="13" fill="url(#acc-glow)"/>
         <path class="fx-trail" d="M180 100 L470 120"/>
@@ -280,8 +324,19 @@ export function renderArena(classKey, spec, faction) {
         <ellipse class="fx-aura" cx="130" cy="125" rx="46" ry="70"/>
         <g class="fx-heal"><circle cx="112" cy="170" r="5"/><circle cx="130" cy="176" r="4"/><circle cx="148" cy="168" r="5"/><circle cx="122" cy="160" r="3"/><circle cx="140" cy="158" r="3"/></g>
         <text class="fx-crit" x="478" y="52" text-anchor="middle">CRITICAL!</text>
+        <text class="acc-float" x="478" y="70" text-anchor="middle"></text>
+      </g>
+
+      <!-- the aiming reticle -->
+      <g class="acc-reticle" style="transform: translate(170px, 120px)">
+        <circle r="15" class="rt-ring"/><circle r="3" class="rt-dot"/>
+        <path class="rt-tick" d="M0 -22 L0 -12 M0 12 L0 22 M-22 0 L-12 0 M12 0 L22 0"/>
       </g>
     </svg>
+    <div class="acc-ab-banner"><div class="acc-ab-title"></div><div class="acc-ab-text"></div></div>
+    <div class="acc-ab-popup"><div class="acc-ab-q"></div><div class="acc-ab-btns"><span class="acc-ab-btn acc-ab-yes">Cast</span><span class="acc-ab-btn">Cancel</span></div></div>
+    <div class="acc-ab-confirm"><span class="acc-ab-go">Confirm</span><span class="acc-ab-cancel"><i class="fa-solid fa-xmark"></i> <span>Cancel</span></span></div>
+    <div class="acc-ab-status"></div>
     <div class="acc-arena-caption"><span class="acc-arena-beat"></span></div>
   </div>`;
 }

@@ -10,6 +10,7 @@ import { ActionBar, openSpellbook, sheetBypass, barActor } from "./actionbar.js"
 import { castItem } from "./cast.js";
 import { GENERIC_ACTIONS, takeAction, expireGenericEffects } from "./generic.js";
 import { wowConfirm } from "./ui.js";
+import { demo } from "./demo.js";
 
 const setting = (k) => { try { return game.settings.get(MODULE_ID, k); } catch { return undefined; } };
 let bar = null;
@@ -101,7 +102,7 @@ Hooks.once("ready", () => {
     expireGenericEffects(combat, options?.[`${MODULE_ID}.prev`]);
   });
 
-  game.modules.get(MODULE_ID).api = { castItem, takeAction, openSpellbook, actions: GENERIC_ACTIONS, bar: () => bar };
+  game.modules.get(MODULE_ID).api = { castItem, takeAction, openSpellbook, demo, actions: GENERIC_ACTIONS, bar: () => bar };
   console.log(`${MODULE_ID} | ready`);
 });
 

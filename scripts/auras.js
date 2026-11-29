@@ -326,6 +326,33 @@ const native = {
   },
 };
 
+/* ------------------------------ local preview ------------------------------ */
+
+let previewN = 0;
+/**
+ * Show a status aura on a token (or a stand-in with center/w/h) for a few seconds,
+ * on this screen only. Nothing is saved. status: a status id, or { color, style, name }.
+ */
+export function preview(target, status, ms = 3000) {
+  if (!canvas?.ready || !target) return;
+  const look = typeof status === "string" ? auraFor(status) : { ...(auraFor(status?.id)?? {}), ...status };
+  if (!look?.color) return;
+  const t = target;
+  const key = `azfx-preview-${++previewN}`;
+  const wrap = {
+    id: key,
+    get x() { return t.x ?? t.center.x - (t.w ?? 100) / 2; },
+    get y() { return t.y ?? t.center.y - (t.h ?? 100) / 2; },
+    get w() { return t.w ?? canvas.grid.size; },
+    get h() { return t.h ?? canvas.grid.size; },
+    get visible() { return t.visible ?? true; },
+    get destroyed() { return !!t.destroyed; },
+    document: { get elevation() { return t.document?.elevation ?? 0; }, get hidden() { return !!t.document?.hidden; } },
+  };
+  native.sync(wrap, [{ color: look.color, style: STYLES[look.style] ? look.style : "glow" }]);
+  setTimeout(() => native.sync(wrap, []), ms);
+}
+
 /* --------------------------------- hooks --------------------------------- */
 
 function tokensOf(actor) {

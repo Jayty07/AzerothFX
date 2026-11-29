@@ -3,7 +3,7 @@
 A World of Warcraft-style character creator for *D&D: World of Warcraft* in Foundry VTT's dnd5e system. Built for the Honor's End campaign.
 
 **Requires:** Foundry VTT v13 or v14 · dnd5e 4.0 or later
-**Recommended:** [Azeroth FX](../README.md), for the "Watch on the battlefield" class showcase
+**Recommended:** [Azeroth FX](../README.md) and [Azeroth Combat](../combat/README.md), for the "Watch on the battlefield" class showcase
 
 ## Install
 
@@ -21,7 +21,7 @@ Enable **Azeroth Character Creator** in your world. Players with no assigned cha
 | --- | --- |
 | Faction | Horde, Alliance or Neutral |
 | Species | The book's 16 species, with heritage, clan or tribe options. Cross-faction choices are allowed, with a note on how they fit the story |
-| Class | The 13 WoW classes in class colors, with their D&D build and specializations. Each shows a looping 2D combat preview of three signature moves. With Azeroth FX installed, **Watch on the battlefield** plays the real animations and sounds on the current scene, visible only to that player. Evoker is locked to dracthyr, and hero classes are flagged |
+| Class | The 13 WoW classes in class colors, with their D&D build and specializations. Each shows a looping 2D combat preview of three signature moves, played the way Azeroth Combat runs them at the table (see below). **Watch on the battlefield** plays the same moves on the current scene, visible only to that player. Evoker is locked to dracthyr, and hero classes are flagged |
 | Origin | 43 origins across Azeroth (19 Horde, 15 Alliance, 9 neutral), each tied to a place, a suggested background and renown, and a hook into Honor's End. Or write your own. Plus an optional personal tie to the story |
 | Identity | Name, nickname, gender, age, height, place of birth, nationality, occupation |
 | Looks & build … In practice | Every question from the character questionnaire, grouped as in the original note |
@@ -43,3 +43,25 @@ The creator records species, class and background choices but doesn't add the bo
 ## Customizing
 
 All content (factions, species, classes and their combat beats, origins, story ties, place names and every question) lives in `scripts/data.js`.
+
+
+## Class combat previews
+
+Each class's three signature moves (they change with the specialization) play as they would with Azeroth Combat:
+
+1. The move's icon box is pressed and the popup asks "Use Mortal Strike?" or "Cast Flash Heal on yourself?".
+2. The **ready stance** appears:
+   - melee weapons are held behind the hero, crossed for dual-wielders (Fury warriors, rogues, monks, Feral and Guardian druids, Frost death knights, demon hunters);
+   - a bow or rifle is held in front;
+   - spells show an aura in the element's color.
+3. The banner says what to pick and the reticle moves out. The dummy glows and is selected, or an area is placed: a circle for Flamestrike, a cone for Fire Breath, a line for Eye Beam, a burst for Holy Nova. Self-targeted moves light up the hero instead.
+4. **Confirm** is pressed and the hit plays.
+5. The damage or healing number pops up, along with the status aura the move leaves: Bleeding, Hunter's Mark, Poisoned, Burning, Chilled, Shadow Word: Pain, Frightened, or a buff such as Battle Shout or Metamorphosis.
+
+Click any move under the preview to replay it.
+
+**Watch on the battlefield** plays the same flow on the scene, using Azeroth Combat's stance, banner and Confirm button, Azeroth FX's animation, and a status-aura preview:
+
+- Select a token (and target another) to watch it on them, or it plays in the middle of the view.
+- Only you see it, and nothing is used, rolled or changed.
+- Without Azeroth Combat it falls back to the plain Azeroth FX showcase.

@@ -81,4 +81,5 @@ const api = game.modules.get("azeroth-combat").api;
 api.castItem(item);                 // the full click flow for an item
 api.takeAction("dodge", actor);     // a standard action
 api.openSpellbook(actor);
+api.demo(plan, { source, target });  // a hands-off showcase of one move (used by the character creator)
 ```
