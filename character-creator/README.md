@@ -65,3 +65,20 @@ Click any move under the preview to replay it.
 - Select a token (and target another) to watch it on them, or it plays in the middle of the view.
 - Only you see it, and nothing is used, rolled or changed.
 - Without Azeroth Combat it falls back to the plain Azeroth FX showcase.
+
+
+## Your own class and species art
+
+The creator ships with no artwork. To make it look like your book, use images you have the right to use, such as art from a book you own. Upload them to your own Foundry or Forge asset library, not to this repository. The art then appears:
+
+- on the class and species cards;
+- as a banner at the top of the side panel;
+- on your token in the battle-map preview;
+- on the review card.
+
+There are two ways to add it:
+
+- **An art folder.** In **Configure Settings → Azeroth Character Creator → Art folder**, pick a folder with one image per class and species, named after them: `warrior.webp`, `death-knight.png`, `blood elf.jpg`, `Class - Mage.webp`. Capitals, spaces, dashes and a `class`/`species` prefix don't matter, and `classes/` and `species/` subfolders work too.
+- **One at a time.** Use **Choose class & species art** in the same settings to pick an image for any class or species. A picture chosen there wins over the folder, and the window shows what the folder matched.
+
+Without any art, the creator keeps its crests and initials.

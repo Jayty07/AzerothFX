@@ -138,7 +138,7 @@ function datalists() {
 export function renderStep(state, id, ctx = {}) {
   switch (id) {
     case "faction": return renderFaction(state);
-    case "species": return renderSpecies(state);
+    case "species": return renderSpecies(state, ctx);
     case "class": return renderClass(state, ctx);
     case "origin": return renderOrigin(state);
     case "identity": return renderIdentity(state);
@@ -167,13 +167,16 @@ function renderFaction(state) {
 
 /* ------------------------------ species ----------------------------- */
 
-function renderSpecies(state) {
+const artOf = (ctx, kind, key) => ctx?.art?.[kind]?.[key] ?? null;
+const sideArt = (src, label) => (src ? `<div class="acc-side-art"><img src="${esc(src)}" alt="${esc(label)}"></div>` : "");
+
+function renderSpecies(state, ctx = {}) {
   const order = ["horde", "both", "alliance"];
   const groups = { horde: "Horde", both: "Either faction", alliance: "Alliance" };
   const main = order.map((g) => {
     const tiles = Object.entries(SPECIES).filter(([, s]) => s.faction === g).map(([key, s]) => `
-      <button type="button" class="acc-tile ${state.species === key ? "selected" : ""}" data-action="pick" data-field="species" data-value="${key}">
-        <span class="acc-tile-crest"><i class="${s.icon}"></i></span><span class="acc-tile-name">${esc(s.label)}</span>
+      <button type="button" class="acc-tile ${artOf(ctx, "species", key) ? "has-art" : ""} ${state.species === key ? "selected" : ""}" data-action="pick" data-field="species" data-value="${key}">
+        ${artOf(ctx, "species", key) ? `<span class="acc-tile-crest acc-tile-portrait"><img src="${esc(artOf(ctx, "species", key))}" alt=""></span>` : `<span class="acc-tile-crest"><i class="${s.icon}"></i></span>`}<span class="acc-tile-name">${esc(s.label)}</span>
       </button>`).join("");
     return `<div class="acc-group"><div class="acc-group-title">${groups[g]}</div><div class="acc-tile-grid">${tiles}</div></div>`;
   }).join("");
@@ -183,7 +186,7 @@ function renderSpecies(state) {
   if (s) {
     const lean = speciesFaction(state.species, state.speciesOption);
     const mismatch = state.faction && lean !== "both" && state.faction !== "neutral" && lean !== state.faction;
-    side = `<h3>${esc(s.label)}</h3>
+    side = `${sideArt(artOf(ctx, "species", state.species), s.label)}<h3>${esc(s.label)}</h3>
       <p>${esc(s.blurb)}</p>
       <p><strong>Homeland:</strong> ${esc(s.homeland)}</p>
       <label class="acc-label">${esc(s.optionLabel)}</label>
@@ -200,14 +203,14 @@ function renderSpecies(state) {
 function renderClass(state, ctx) {
   const tiles = Object.entries(CLASSES).map(([key, c]) => {
     const locked = c.requires && state.species !== c.requires;
-    return `<button type="button" class="acc-tile acc-class-tile ${state.classKey === key ? "selected" : ""} ${locked ? "locked" : ""}" style="--class-color:${c.color}" data-action="pick" data-field="classKey" data-value="${key}" ${locked ? `data-tooltip="Dracthyr only" aria-disabled="true"` : ""}>
-      <span class="acc-tile-crest acc-class-crest">${esc(c.label.split(" ").map((w) => w[0]).join(""))}</span><span class="acc-tile-name">${esc(c.label)}</span>${c.hero ? '<span class="acc-hero-badge">Hero</span>' : ""}
+    return `<button type="button" class="acc-tile acc-class-tile ${artOf(ctx, "class", key) ? "has-art" : ""} ${state.classKey === key ? "selected" : ""} ${locked ? "locked" : ""}" style="--class-color:${c.color}" data-action="pick" data-field="classKey" data-value="${key}" ${locked ? `data-tooltip="Dracthyr only" aria-disabled="true"` : ""}>
+      ${artOf(ctx, "class", key) ? `<span class="acc-tile-crest acc-class-crest acc-tile-portrait"><img src="${esc(artOf(ctx, "class", key))}" alt=""></span>` : `<span class="acc-tile-crest acc-class-crest">${esc(c.label.split(" ").map((w) => w[0]).join(""))}</span>`}<span class="acc-tile-name">${esc(c.label)}</span>${c.hero ? '<span class="acc-hero-badge">Hero</span>' : ""}
     </button>`;
   }).join("");
 
   const c = CLASSES[state.classKey];
   const beats = c ? beatsFor(state.classKey, state.spec) : [];
-  const arena = c ? renderArena(state.classKey, state.spec, state.faction) : `<div class="acc-arena-empty">Choose a class to see it fight.</div>`;
+  const arena = c ? renderArena(state.classKey, state.spec, state.faction, artOf(ctx, "class", state.classKey)) : `<div class="acc-arena-empty">Choose a class to see it fight.</div>`;
   const main = `<h2 class="acc-title">Choose your class</h2>
     <div class="acc-tile-grid acc-class-grid">${tiles}</div>
     <div class="acc-preview">
@@ -222,7 +225,7 @@ function renderClass(state, ctx) {
 
   let side = `<h3>Choose a class</h3><p>The book brings all 13 World of Warcraft classes to D&D, built on the Player's Handbook classes with new subclasses and class skins.</p>`;
   if (c) {
-    side = `<h3 style="color:${c.color}">${esc(c.label)}</h3>
+    side = `${sideArt(artOf(ctx, "class", state.classKey), c.label)}<h3 style="color:${c.color}">${esc(c.label)}</h3>
       <p>${esc(c.blurb)}</p>
       <p><strong>D&D build:</strong> ${esc(c.build)}</p>
       <label class="acc-label">Specialization</label>
@@ -262,7 +265,7 @@ function beatIcon(b) {
  * plus the Azeroth Combat pieces (stance, reach ring, reticle, area, popup, banner,
  * Confirm, status aura). scripts/demo.js drives it.
  */
-export function renderArena(classKey, spec, faction) {
+export function renderArena(classKey, spec, faction, heroArt = null) {
   const c = CLASSES[classKey];
   const f = faction ?? "neutral";
   const initials = c.label.split(" ").map((w) => w[0]).join("");
@@ -314,9 +317,9 @@ export function renderArena(classKey, spec, faction) {
         </g>
         <g class="ov-hero-body">
           <circle r="${R}" fill="url(#ov-hero-fill)" stroke="#111" stroke-width="1" filter="url(#ov-shadow)"/>
+          ${heroArt ? `<clipPath id="ov-hero-clip"><circle r="${R - 1}"/></clipPath><image href="${esc(heroArt)}" x="${-R}" y="${-R}" width="${2 * R}" height="${2 * R}" preserveAspectRatio="xMidYMin slice" clip-path="url(#ov-hero-clip)"/>` : `<text class="ov-initials" y="6" text-anchor="middle">${esc(initials)}</text>`}
           <circle r="${R - 1.5}" fill="none" stroke="var(--class-color)" stroke-width="3"/>
           <circle r="${R + 1.5}" fill="none" stroke="#3fd06a" stroke-width="1.5" opacity=".85"/>
-          <text class="ov-initials" y="6" text-anchor="middle">${esc(initials)}</text>
         </g>
         <g class="acc-stance-front"><g class="st-front"></g></g>
         <g class="ov-status-icon" transform="translate(${-R + 2} ${-R + 2})"><rect x="-7" y="-7" width="14" height="14" rx="3"/><text y="4" text-anchor="middle"></text></g>
@@ -443,7 +446,8 @@ function renderReview(state, ctx) {
   ];
   const owned = ctx.ownedActors ?? [];
   const main = `<h2 class="acc-title">Review your hero</h2>
-    <div class="acc-review-card" style="--class-color:${cls?.color ?? "#c9a227"}">
+    <div class="acc-review-card ${artOf(ctx, "class", state.classKey) || artOf(ctx, "species", state.species) ? "has-art" : ""}" style="--class-color:${cls?.color ?? "#c9a227"}">
+      ${artOf(ctx, "class", state.classKey) || artOf(ctx, "species", state.species) ? `<div class="acc-review-art">${[artOf(ctx, "species", state.species), artOf(ctx, "class", state.classKey)].filter(Boolean).map((src) => `<img src="${esc(src)}" alt="">`).join("")}</div>` : ""}
       <div class="acc-review-name">${esc(state.identity?.name || "Unnamed hero")}</div>
       <div class="acc-review-sub">${esc([sp?.label, cls?.label].filter(Boolean).join(" "))}${state.identity?.nickname ? ` · “${esc(state.identity.nickname)}”` : ""}</div>
       <table class="acc-review-table">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v ? esc(v) : '<span class="acc-missing">—</span>'}</td></tr>`).join("")}</table>

@@ -2,6 +2,7 @@
  * Azeroth Character Creator — entry point.
  */
 import { CharacterCreator, MODULE_ID, onSocket } from "./app.js";
+import { ArtConfig, invalidateArt, loadArt } from "./art.js";
 
 let instance = null;
 export function openCreator(options = {}) {
@@ -15,6 +16,17 @@ export function openCreator(options = {}) {
 }
 
 Hooks.once("init", () => {
+  game.settings.register(MODULE_ID, "artFolder", {
+    name: "Art folder",
+    hint: "A folder of class and species images you have the right to use (for example art from a book you own, uploaded to your asset library), named after each one: warrior.webp, death-knight.png, blood elf.jpg. classes/ and species/ subfolders work too.",
+    scope: "world", config: true, type: String, default: "", filePicker: "folder",
+    onChange: () => { invalidateArt(); if (instance?.rendered) instance.render(); },
+  });
+  game.settings.register(MODULE_ID, "artMap", { scope: "world", config: false, type: Object, default: {}, onChange: () => { invalidateArt(); if (instance?.rendered) instance.render(); } });
+  game.settings.registerMenu(MODULE_ID, "artMenu", {
+    name: "Class & species art", label: "Choose class & species art", hint: "Pick an image for each class and species, or see what the art folder matched.",
+    icon: "fa-solid fa-image", type: ArtConfig, restricted: true,
+  });
   game.settings.register(MODULE_ID, "autoOpen", {
     name: "Open the creator for players without a character",
     hint: "When a player with no assigned character joins, open the Azeroth Character Creator for them.",
@@ -27,7 +39,7 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   game.socket.on(`module.${MODULE_ID}`, onSocket);
-  game.modules.get(MODULE_ID).api = { open: openCreator, CharacterCreator };
+  game.modules.get(MODULE_ID).api = { open: openCreator, CharacterCreator, loadArt, ArtConfig };
 
   if (!game.user.isGM && !game.user.character && game.settings.get(MODULE_ID, "autoOpen")) {
     setTimeout(() => openCreator(), 1500);

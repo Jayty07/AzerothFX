@@ -2,7 +2,7 @@
   "id": "azeroth-character-creator",
   "title": "Azeroth Character Creator",
   "description": "A World of Warcraft-style character creator for D&D: World of Warcraft in the dnd5e system: faction, species, class with an animated combat preview, origins from across Azeroth, and a full character questionnaire written into the character's biography. Built for the Honor's End campaign.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "authors": [
     {
       "name": "Honor's End"
