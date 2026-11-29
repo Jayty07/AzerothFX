@@ -44,8 +44,8 @@ export class CharacterCreator extends ApplicationV2 {
 
   constructor(options = {}) {
     super(options);
-    this.state = loadDraft() ?? defaultState();
-    if (options.actor) this.state.options.mode = options.actor.id;
+    this.draft = loadDraft() ?? defaultState();
+    if (options.actor) this.draft.options.mode = options.actor.id;
     this._arenaTimer = null;
     this._bound = false;
   }
@@ -55,7 +55,7 @@ export class CharacterCreator extends ApplicationV2 {
   async _renderHTML() {
     const owned = game.actors.filter((a) => a.type === "character" && a.isOwner).map((a) => ({ id: a.id, name: a.name }));
     const afx = !!game.modules.get("azeroth-fx")?.active && typeof game.modules.get("azeroth-fx")?.api?.showcase === "function";
-    return renderApp(this.state, { afx, ownedActors: owned });
+    return renderApp(this.draft, { afx, ownedActors: owned });
   }
 
   _replaceHTML(result, content) {
@@ -86,14 +86,14 @@ export class CharacterCreator extends ApplicationV2 {
     if (!name) return;
     const value = el.type === "checkbox" ? el.checked : el.value;
     const path = name.split(".");
-    let node = this.state;
+    let node = this.draft;
     for (let i = 0; i < path.length - 1; i++) {
       node[path[i]] ??= {};
       if (typeof node[path[i]] !== "object") node[path[i]] = {};
       node = node[path[i]];
     }
     node[path.at(-1)] = value;
-    saveDraft(this.state);
+    saveDraft(this.draft);
     // changing the species option can change faction warnings; re-render on change only
     if (event.type === "change" && (name === "speciesOption" || name === "options.mode")) this.render();
   }
@@ -103,8 +103,8 @@ export class CharacterCreator extends ApplicationV2 {
   _startArena() {
     this._stopArena();
     const arena = this.element.querySelector(".acc-arena");
-    if (!arena || !this.state.classKey) return;
-    const beats = beatsFor(this.state.classKey, this.state.spec);
+    if (!arena || !this.draft.classKey) return;
+    const beats = beatsFor(this.draft.classKey, this.draft.spec);
     const caption = arena.querySelector(".acc-arena-beat");
     const items = this.element.querySelectorAll(".acc-beats li");
     let i = 0;
@@ -132,22 +132,22 @@ export class CharacterCreator extends ApplicationV2 {
   /* ------------------------------- actions ------------------------------ */
 
   static onGoto(event, target) {
-    this.state.step = target.dataset.step;
-    saveDraft(this.state);
+    this.draft.step = target.dataset.step;
+    saveDraft(this.draft);
     this.render();
   }
 
   static onNext() {
-    const idx = STEPS.findIndex((s) => s.id === this.state.step);
-    this.state.step = STEPS[Math.min(idx + 1, STEPS.length - 1)].id;
-    saveDraft(this.state);
+    const idx = STEPS.findIndex((s) => s.id === this.draft.step);
+    this.draft.step = STEPS[Math.min(idx + 1, STEPS.length - 1)].id;
+    saveDraft(this.draft);
     this.render();
   }
 
   static onBack() {
-    const idx = STEPS.findIndex((s) => s.id === this.state.step);
-    this.state.step = STEPS[Math.max(idx - 1, 0)].id;
-    saveDraft(this.state);
+    const idx = STEPS.findIndex((s) => s.id === this.draft.step);
+    this.draft.step = STEPS[Math.max(idx - 1, 0)].id;
+    saveDraft(this.draft);
     this.render();
   }
 
@@ -157,10 +157,10 @@ export class CharacterCreator extends ApplicationV2 {
       ui.notifications.warn("That class is only available to dracthyr in D&D: World of Warcraft.");
       return;
     }
-    this.state[field] = value;
-    if (field === "species") this.state.speciesOption = "";
-    if (field === "classKey") this.state.spec = CLASSES[value]?.specs?.[0] ?? null;
-    saveDraft(this.state);
+    this.draft[field] = value;
+    if (field === "species") this.draft.speciesOption = "";
+    if (field === "classKey") this.draft.spec = CLASSES[value]?.specs?.[0] ?? null;
+    saveDraft(this.draft);
     this.render();
   }
 
@@ -168,9 +168,9 @@ export class CharacterCreator extends ApplicationV2 {
     const api = game.modules.get("azeroth-fx")?.api;
     if (!api?.showcase) return ui.notifications.warn("Azeroth FX isn't active.");
     if (!canvas?.ready) return ui.notifications.warn("Open a scene first, then watch the showcase.");
-    const beats = beatsFor(this.state.classKey, this.state.spec);
+    const beats = beatsFor(this.draft.classKey, this.draft.spec);
     await this.minimize();
-    ui.notifications.info(`Showing ${CLASSES[this.state.classKey].label} in combat. Only you can see this.`);
+    ui.notifications.info(`Showing ${CLASSES[this.draft.classKey].label} in combat. Only you can see this.`);
     await api.showcase(beats, { local: true, gap: 900 });
     setTimeout(() => this.maximize(), beats.length * 1700 + 1200);
   }
@@ -181,20 +181,20 @@ export class CharacterCreator extends ApplicationV2 {
       content: "<p>Clear every choice and answer in this creator?</p>",
     });
     if (!ok) return;
-    this.state = defaultState();
-    saveDraft(this.state);
+    this.draft = defaultState();
+    saveDraft(this.draft);
     this.render();
   }
 
   static async onCreate() {
-    const problems = validate(this.state);
+    const problems = validate(this.draft);
     if (problems.length) {
       ui.notifications.warn(problems[0][1]);
-      this.state.step = problems[0][0];
+      this.draft.step = problems[0][0];
       return this.render();
     }
-    const payload = buildPayload(this.state);
-    const mode = this.state.options.mode;
+    const payload = buildPayload(this.draft);
+    const mode = this.draft.options.mode;
 
     try {
       let actor;
@@ -202,13 +202,13 @@ export class CharacterCreator extends ApplicationV2 {
         actor = game.actors.get(mode);
         if (!actor?.isOwner) throw new Error("You don't own that character.");
         await actor.update({ name: payload.name, "prototypeToken.name": payload.name, system: payload.system, [`flags.${MODULE_ID}`]: payload.flags[MODULE_ID] });
-        if (this.state.options.journal) await createDossier(payload, actor, game.user.id);
+        if (this.draft.options.journal) await createDossier(payload, actor, game.user.id);
       } else if (game.user.can("ACTOR_CREATE")) {
         actor = await Actor.create({ ...payload, ownership: { default: 0, [game.user.id]: 3 } });
-        if (this.state.options.journal) await createDossier(payload, actor, game.user.id);
-        if (this.state.options.assign && !game.user.isGM) await game.user.update({ character: actor.id }).catch(() => {});
+        if (this.draft.options.journal) await createDossier(payload, actor, game.user.id);
+        if (this.draft.options.assign && !game.user.isGM) await game.user.update({ character: actor.id }).catch(() => {});
       } else {
-        actor = await requestFromGM(payload, this.state.options);
+        actor = await requestFromGM(payload, this.draft.options);
       }
       if (!actor) return;
       ui.notifications.info(`${payload.name} has entered Azeroth.`);
