@@ -7,6 +7,8 @@ Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell 
 
 ## Also in this repository
 
+**[Azeroth Combat](combat/README.md)**: a WoW action bar and spellbook (including Dodge, Dash, Disengage and the other standard actions), ready stances, aimed targeting with Confirm/Cancel, automatic attack, save and damage resolution, and reaction prompts. Manifest: `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/combat/module.json`
+
 **[Azeroth Character Creator](character-creator/README.md)**: a WoW-style character creator for the same campaign. Its class step plays an Azeroth FX showcase of each class. Manifest: `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/character-creator/module.json`
 
 ## Install on the Forge (or any Foundry host)
@@ -61,6 +63,37 @@ NPCs without classes are guessed from their names (Kor'kron, Twilight, Grimtotem
 **To choose a theme by hand** (for class skins, or NPCs): right-click a token and click the wand button on the left of the token HUD.
 
 Named abilities get special treatment too: Moonfire, Rune Strike, Demon Spikes, Divine Shield, Shadow Bolt, Frostbolt, Chaos Bolt, Mind Blast, Chain Lightning, Smite, Death Coil, Pyroblast and more. See `NAMED` in `scripts/recipes.js`.
+
+## Status auras
+
+Every status effect a token can be given gets an aura while it's active. That covers the conditions on the token HUD plus any statuses other modules add.
+
+- **With [Token Magic FX](https://foundryvtt.com/packages/tokenmagic) active:** animated token filters, for example:
+
+  | Status | Effect |
+  | --- | --- |
+  | Burning | Fire wreath |
+  | Stunned, Paralyzed | Crackling electricity |
+  | Poisoned | Green toxic aura with fumes |
+  | Diseased | Sickly fumes |
+  | Petrified | Turns gray stone |
+  | Invisible, Ethereal | Ghostly and translucent |
+  | Frightened | Trembles in a purple glow |
+  | Charmed | Pink swirling aura |
+  | Restrained, Grappled | Heavy outline |
+  | Unconscious, Dead | Drained and gray |
+  | Blinded, Cursed, Hiding | Creeping darkness |
+  | Flying, Hovering | Floating drop shadow |
+  | Dodging, Dashing, Concentrating, Marked... | Their own glow or outline |
+
+- **With JB2A:** an animated marker is added on top for some statuses: hearts (Charmed), chains (Grappled and Restrained), a poison cloud, stun stars, sleep, a Hunter's Mark (Marked), concentration runes, flames and more.
+- **Without Token Magic FX:** each status gets a colored halo that pulses under the token, so nothing is left out.
+
+Statuses with no preset get a generated color. Bookkeeping statuses (encumbrance, cover, dehydration) start switched off.
+
+**To restyle them:** open **Configure Settings → Azeroth FX → Customize status auras**. Each status has its own on/off switch, style (17 to choose from), color and marker switch. The eye button toggles that status on your selected token so you can preview it.
+
+The **Status auras** setting chooses Automatic, Token Magic FX, Built-in halo or Off. Filters and markers are saved on the tokens by the GM's client, so everyone sees the same thing.
 
 ## Sounds
 

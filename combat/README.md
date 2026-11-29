@@ -1,0 +1,84 @@
+# Azeroth Combat: WoW Action Bar, Targeting and Automation
+
+A World of Warcraft-style way to fight in dnd5e: click an ability icon, see your character ready the weapon or spell, aim on the map, confirm, and the module rolls and applies everything. Built for the Honor's End campaign.
+
+**Requires:** Foundry VTT v13 or v14 · dnd5e 4.0 or later
+**Recommended:** [Azeroth FX](../README.md) (animations, element colors, status auras) with Sequencer and JB2A
+
+**Manifest:** `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/combat/module.json`
+
+## What players see
+
+1. **The action bar** sits at the bottom of the screen for the selected token (or the player's own character). It has tabs for **Actions**, **Weapons**, **Spells** (grouped by level, with slot pips), **Abilities** and **Items**, and every entry is an icon box. Hover an icon for a WoW-style tooltip. Click to use it, or right-click to open the item. Shift+1 … Shift+= use the first twelve slots, and Shift+P opens the Spellbook.
+2. **Confirm.** "Cast Fireball?", "Attack with Gorehowl?" or "Use Second Wind?" shows the range, area and cost. Items with several uses ask which one.
+3. **Ready stance.** While aiming, the token shows what's coming:
+   - melee weapons are held behind the character and follow the mouse; with two weapons, the main hand sits at 45° and the off hand at about 240°;
+   - bows and guns point in front, toward the mouse;
+   - spells put an aura in the spell's element color around the character.
+   Each kind of stance has its own sound.
+4. **Targeting.** A banner at the top says what to pick ("Select up to 3 enemies within 120 ft"). The token under the mouse glows and plays a sound.
+   - Left-click selects a target; right-click unselects it.
+   - Right-click with nothing selected asks whether to exit.
+   - Area spells show the shape on the map: click to lock it in place, right-click to unlock.
+   - Out-of-range targets are refused, and long range is flagged (disadvantage).
+5. **Confirm / Cancel.** A big **Confirm** button at the bottom asks "Confirm targets?". Next to it, **Cancel** asks "Cancel Fireball?" before backing out, and nothing is spent. Escape does the same.
+6. **Self-targeted abilities** (Shield, Second Wind, Dodge, Dash...) light up the player's own token and ask "… on yourself?" before anything happens.
+
+## Standard actions (the Actions tab)
+
+| Action | What it does |
+| --- | --- |
+| Dodge | Until your next turn, attacks against you have disadvantage (applied automatically) |
+| Dash | Doubles your speeds for the rest of the turn |
+| Disengage | No opportunity attacks against you for the rest of the turn |
+| Hide | Rolls Stealth; on 15+ you're marked hidden |
+| Search / Study / Influence | Pick the skill, and it's rolled |
+| Ready | Type the trigger and response; you're marked as readied until your next turn |
+| Help | Target a creature within 5 ft; it gets a "Helped" marker until your next turn |
+| Grapple / Shove | Target within 5 ft. The target saves (Str or Dex, whichever is better) against DC 8 + your Str + proficiency. Grappled, prone or pushed 5 ft is applied on a failure |
+| Stand Up | Appears while you're prone and removes prone |
+| Use an Object | Describe it; it's posted to chat |
+
+The effects from these actions clean themselves up at the right time: Dash and Disengage at the end of your turn, Dodge, Ready and Help at the start of your next one.
+
+## Automation
+
+After targets are confirmed, the module uses the item normally (spell slots, uses, ammo and the dnd5e chat card), then:
+
+- **Attacks** are rolled per target and compared with each target's AC. On a hit, damage is rolled (doubled dice on a crit) and applied.
+- **Saving throws.** Damage is rolled once and each target's owner rolls the save against the DC. A success applies the spell's on-save rule (usually half).
+- **Damage and healing activities** are rolled and applied to every target.
+- **Combat log.** A WoW-style chat card lists the outcomes ("CRITICAL HIT Thrall (24 vs AC 18) for 19 slashing damage").
+
+Damage to creatures a player doesn't own is applied by the GM's client, so a GM must be logged in.
+
+## Reactions and procs
+
+- **When a creature is hit**, its owner is asked whether to react if it has a reaction that fits. Shield adds +5 AC and can turn the hit into a miss. Uncanny Dodge halves the damage. Other "when you are hit" features run against the attacker.
+- **When a creature takes damage**, "in response to being damaged" reactions such as Hellish Rebuke are offered.
+- **When a creature leaves an enemy's reach** during combat, that enemy's owner is offered an opportunity attack with any melee weapon (reach weapons count). Disengage, teleports and pushes don't trigger it.
+
+Each creature gets one reaction per round. Stunned, paralyzed, unconscious and other incapacitated creatures can't react. Prompts time out after 30 seconds by default.
+
+## Settings
+
+Everything is in **Configure Settings → Azeroth Combat**:
+
+- automation toggles and the GM auto-rolling NPC saves;
+- reactions, opportunity attacks and the prompt timeout;
+- replacing the character sheet with the Spellbook for players;
+- the action bar's height above the bottom of the screen, the stance on/off switch, and the weapon icon angle;
+- interface volume, and a file picker for each sound (ready stances, hover, select, unselect, place, confirm, cancel, spellbook, click).
+
+The module ships with no audio; point the pickers at sounds you have the rights to.
+
+The **book icon** in every actor sheet's header opens the Spellbook.
+
+## API
+
+```js
+const api = game.modules.get("azeroth-combat").api;
+api.castItem(item);                 // the full click flow for an item
+api.takeAction("dodge", actor);     // a standard action
+api.openSpellbook(actor);
+```
