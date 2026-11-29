@@ -1,0 +1,18 @@
+{
+  "id": "azeroth-importer",
+  "title": "Azeroth Book Importer",
+  "description": "Paste text from a rulebook you own (the D&D Beyond reader, a PDF) and get working dnd5e spells, creatures (2014 and 2024 stat blocks), magic items, feats, class features and lore journals, with attacks, saves, damage, areas, reactions and uses filled in for Azeroth Combat. Built for the Honor's End campaign.",
+  "version": "1.0.0",
+  "authors": [{ "name": "Honor's End" }],
+  "compatibility": { "minimum": "13", "verified": "14" },
+  "esmodules": ["scripts/main.js"],
+  "styles": ["styles/importer.css"],
+  "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
+  "relationships": {
+    "systems": [{ "id": "dnd5e", "type": "system", "compatibility": { "minimum": "4.0.0" } }],
+    "recommends": [{ "id": "azeroth-combat", "type": "module", "reason": "Aims and resolves everything the importer creates." }]
+  },
+  "url": "https://github.com/Jayty07/AzerothFX",
+  "manifest": "https://raw.githubusercontent.com/Jayty07/AzerothFX/main/importer/module.json",
+  "download": "https://raw.githubusercontent.com/Jayty07/AzerothFX/main/importer/azeroth-importer.zip"
+}

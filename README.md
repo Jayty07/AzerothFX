@@ -9,6 +9,8 @@ Sequencer animations and sounds for every melee swing, bow shot, gunshot, spell 
 
 **[Azeroth Combat](combat/README.md)**: a WoW action bar and spellbook (including Dodge, Dash, Disengage and the other standard actions), ready stances, aimed targeting with Confirm/Cancel, automatic attack, save and damage resolution, and reaction prompts. Manifest: `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/combat/module.json`
 
+**[Azeroth Book Importer](importer/README.md)**: paste text from a book you own (the D&D Beyond reader, a PDF) and get working dnd5e spells, creatures, magic items, feats, features and lore journals. Manifest: `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/importer/module.json`
+
 **[Azeroth Character Creator](character-creator/README.md)**: a WoW-style character creator for the same campaign. Its class step plays an Azeroth FX showcase of each class. Manifest: `https://raw.githubusercontent.com/Jayty07/AzerothFX/main/character-creator/module.json`
 
 ## Install on the Forge (or any Foundry host)

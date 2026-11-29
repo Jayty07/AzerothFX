@@ -1,0 +1,41 @@
+/* Azeroth Book Importer */
+.azi-app { --azi-gold: #ffd100; --azi-dim: #7a6220; --azi-ink: #f3e9d2; --azi-muted: #b9ab8c; min-width: 820px; min-height: 520px; }
+.azi-app .window-content { padding: 0; overflow: hidden; background: linear-gradient(180deg, #1d1712, #0d0a07); color: var(--azi-ink); font-family: "Signika", sans-serif; }
+.azi-app button { height: auto; min-height: 0; line-height: 1.2; white-space: nowrap; font-family: inherit; }
+.azi-shell { display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: 100%; }
+.azi-left, .azi-right { display: flex; flex-direction: column; gap: 8px; padding: 12px; min-height: 0; }
+.azi-left { border-right: 1px solid var(--azi-dim); }
+.azi-tip { font-size: 12.5px; line-height: 1.4; color: var(--azi-muted); padding: 8px 10px; border: 1px solid rgba(122,98,32,.5); border-radius: 5px; background: rgba(0,0,0,.35); }
+.azi-tip b { color: var(--azi-gold); }
+.azi-row { display: flex; gap: 10px; }
+.azi-row label, .azi-dest label { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--azi-gold); }
+.azi-app select, .azi-app input[type=text], .azi-text { color: var(--azi-ink); background: #0a0806; border: 1px solid var(--azi-dim); border-radius: 4px; }
+.azi-app select, .azi-app input[type=text] { height: 28px; padding: 0 6px; font-size: 13px; text-transform: none; letter-spacing: 0; }
+.azi-text { flex: 1; min-height: 160px; resize: none; padding: 8px; font-family: "Signika", sans-serif; font-size: 12.5px; line-height: 1.4; }
+.azi-buttons { display: flex; gap: 8px; }
+.azi-buttons button, .azi-dest button { padding: 7px 12px; border: 1px solid var(--azi-dim); border-radius: 4px; background: linear-gradient(180deg, #2b2116, #15100b); color: var(--azi-ink); cursor: pointer; }
+.azi-buttons button:hover, .azi-dest button:hover:not([disabled]) { border-color: var(--azi-gold); }
+.azi-app .azi-primary { margin-left: auto; font-family: "Modesto Condensed", serif; font-size: 17px; color: var(--azi-gold); border: 1px solid #000; background: linear-gradient(180deg, #c8321f, #8b1a10 52%, #4a0d07); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,209,0,.35); }
+.azi-app .azi-primary[disabled] { filter: grayscale(.8) brightness(.6); cursor: default; }
+.azi-list-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--azi-gold); font-size: 13px; }
+.azi-list-head a, .azi-results a { color: var(--azi-gold); cursor: pointer; text-decoration: underline; }
+.azi-list { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid rgba(122,98,32,.5); border-radius: 5px; background: rgba(0,0,0,.3); }
+.azi-entry { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-bottom: 1px solid rgba(122,98,32,.25); }
+.azi-entry:hover { background: rgba(255,209,0,.04); }
+.azi-entry input[type=checkbox] { margin: 6px 0 0; accent-color: #c9a227; }
+.azi-kind { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #000; border-radius: 3px; background: radial-gradient(circle at 50% 40%, #3a2c1c, #060504); color: var(--azi-gold); box-shadow: inset 0 0 0 1px #4b3f2c; }
+.azi-entry-main { flex: 1; min-width: 0; }
+.azi-app .azi-name { box-sizing: border-box; width: 100%; height: 24px; font-weight: bold; background: transparent; border-color: transparent; color: #fff; padding: 0 4px; }
+.azi-app .azi-name:hover, .azi-app .azi-name:focus { border-color: var(--azi-dim); background: #0a0806; }
+.azi-summary { font-size: 11.5px; color: var(--azi-muted); padding: 1px 4px 0; }
+.azi-warn { font-size: 11.5px; color: #ffb35a; padding: 2px 4px 0; }
+.azi-empty { padding: 18px; font-size: 13px; color: var(--azi-muted); line-height: 1.5; }
+.azi-results { max-height: 30%; overflow-y: auto; padding: 6px 10px; border: 1px solid rgba(30,255,0,.25); border-radius: 5px; background: rgba(0,40,0,.25); font-size: 12.5px; }
+.azi-results h3 { margin: 0 0 4px; font-size: 13px; color: #1eff00; border: none; }
+.azi-results ul { margin: 0; padding: 0; list-style: none; }
+.azi-results li i { color: #1eff00; }
+.azi-results li.err i, .azi-results li.err { color: #ff6b5a; }
+.azi-results span { color: var(--azi-muted); font-size: 11px; }
+.azi-dest { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+.azi-dest .azi-import { margin: 0; padding: 7px 16px; }
+button.azi-open { flex: 1 1 100%; margin-top: 4px; border: 1px solid #8a7128; background: linear-gradient(180deg, #3a2412, #1b120a); color: #f3e9d2; }
