@@ -42,6 +42,8 @@ export const RECIPES = {
       lance: ["jb2a.spear.melee"],
       trident: ["jb2a.spear.melee"],
       glaive: ["jb2a.glaive.melee", "jb2a.halberd.melee"],
+      // WoW warglaive (Demon Hunter): played as a twin crossing slash
+      warglaive: ["jb2a.scimitar.melee", "jb2a.sword.melee", "jb2a.melee_generic.slash"],
       halberd: ["jb2a.halberd.melee", "jb2a.glaive.melee"],
       flail: ["jb2a.flail.melee", "jb2a.mace.melee"],
       morningstar: ["jb2a.flail.melee", "jb2a.mace.melee"],
@@ -71,6 +73,8 @@ export const RECIPES = {
       javelin: ["jb2a.javelin", "jb2a.spear.throw"],
       spear: ["jb2a.spear.throw", "jb2a.javelin"],
       lighthammer: ["jb2a.hammer.throw", "jb2a.throwable.throw"],
+      // Throw Glaive: a spinning blade that flies back to the thrower
+      warglaive: ["jb2a.chakram.01.throw", "jb2a.chakram", "jb2a.boomerang", "jb2a.handaxe.throw", "jb2a.throwable.throw"],
       default: ["jb2a.throwable.throw", "jb2a.dagger.throw"],
     },
   },
@@ -263,4 +267,5 @@ export const NAMED = [
   { match: /arcane/i, school: "arcane" },
   { match: /pyroblast|fireball|scorch/i, school: "fire" },
   { match: /flurry/i, melee: "flurry" },
+  { match: /chaos strike|annihilation|blade dance|death sweep|soul cleave/i, melee: "warglaive" },
 ];

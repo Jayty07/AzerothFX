@@ -234,104 +234,102 @@ function renderClass(state, ctx) {
   return { main, side };
 }
 
+/* Overhead scene layout (SVG units; one grid square = 40 = 5 ft). scripts/demo.js uses the same numbers. */
+export const SCENE = { w: 640, h: 280, grid: 40, token: 18, hero: { x: 180, y: 180 }, dummy: { x: 460, y: 100 }, meleeSpot: { x: 420, y: 140 } };
+
+function scenery(faction) {
+  const rock = (x, y, r, c = "#5b4a3c") => `<g class="ov-rock"><ellipse cx="${x + 3}" cy="${y + 4}" rx="${r}" ry="${r * 0.8}" fill="rgba(0,0,0,.35)"/><path d="M${x - r} ${y} Q${x - r * 0.8} ${y - r} ${x} ${y - r * 0.9} Q${x + r} ${y - r * 0.8} ${x + r} ${y} Q${x + r * 0.6} ${y + r * 0.8} ${x} ${y + r * 0.75} Q${x - r * 0.7} ${y + r * 0.8} ${x - r} ${y} Z" fill="${c}" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/><path d="M${x - r * 0.4} ${y - r * 0.4} Q${x} ${y - r * 0.7} ${x + r * 0.4} ${y - r * 0.4}" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/></g>`;
+  const crate = (x, y) => `<g class="ov-crate"><rect x="${x - 15}" y="${y - 15}" width="34" height="34" fill="rgba(0,0,0,.35)"/><rect x="${x - 17}" y="${y - 17}" width="34" height="34" fill="#8a5a2b" stroke="#3b2410" stroke-width="2"/><path d="M${x - 17} ${y - 17} L${x + 17} ${y + 17} M${x + 17} ${y - 17} L${x - 17} ${y + 17}" stroke="#5a3a18" stroke-width="3"/></g>`;
+  const tree = (x, y, r) => `<g class="ov-tree"><circle cx="${x + 6}" cy="${y + 8}" r="${r}" fill="rgba(0,0,0,.35)"/>${[[0, 0, 1], [-0.45, -0.25, 0.65], [0.45, -0.2, 0.62], [0.05, 0.45, 0.6]].map(([dx, dy, k]) => `<circle cx="${x + dx * r}" cy="${y + dy * r}" r="${r * k}" fill="#2f5a22" stroke="#1d3a14" stroke-width="2"/>`).join("")}<circle cx="${x - r * 0.25}" cy="${y - r * 0.3}" r="${r * 0.3}" fill="rgba(160,220,110,.25)"/></g>`;
+  const fire = (x, y) => `<g class="ov-fire"><circle cx="${x}" cy="${y}" r="26" fill="url(#ov-fireglow)"/>${[0, 72, 144, 216, 288].map((a) => `<circle cx="${x + Math.cos(a * Math.PI / 180) * 12}" cy="${y + Math.sin(a * Math.PI / 180) * 12}" r="4" fill="#555"/>`).join("")}<circle class="ov-flame" cx="${x}" cy="${y}" r="7" fill="#ffb347"/></g>`;
+  const pillar = (x, y) => `<g class="ov-pillar"><circle cx="${x + 4}" cy="${y + 5}" r="16" fill="rgba(0,0,0,.4)"/><circle cx="${x}" cy="${y}" r="16" fill="#8d8a80" stroke="#4a4740" stroke-width="2"/><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/></g>`;
+  if (faction === "horde") return rock(60, 60, 22, "#6b3d27") + rock(96, 248, 16, "#5e3522") + crate(590, 236) + fire(300, 246) + rock(590, 40, 14, "#6b3d27") + `<path d="M520 270 L540 236 M548 270 L560 240" stroke="#3b2410" stroke-width="4"/>`;
+  if (faction === "alliance") return tree(56, 56, 34) + tree(600, 236, 30) + crate(300, 250) + tree(600, 34, 22) + `<path d="M0 262 Q120 236 230 250" stroke="#7d6a4a" stroke-width="16" fill="none" opacity=".6"/>`;
+  return pillar(60, 60) + pillar(60, 240) + pillar(590, 40) + rock(590, 236, 18, "#6a6760") + crate(300, 250);
+}
+
 /** Icon for a move in the preview's action-bar strip. */
 function beatIcon(b) {
   if (b.weapon === "claw" || b.weapon === "bite") return "fa-solid fa-paw";
+  if (b.weapon === "warglaive") return b.style === "ranged" ? "fa-solid fa-circle-notch" : "fa-solid fa-moon";
   if (b.weapon === "dagger") return "fa-solid fa-khanda";
   if (b.weapon === "flurry" || b.weapon === "unarmed") return "fa-solid fa-hand-fist";
   return { melee: "fa-solid fa-gavel", ranged: "fa-solid fa-bullseye", gun: "fa-solid fa-gun", projectile: "fa-solid fa-meteor", burst: "fa-solid fa-burst", heal: "fa-solid fa-hand-holding-heart", buff: "fa-solid fa-shield-heart" }[b.style] ?? "fa-solid fa-star";
 }
 
 /**
- * A 2D combat stage: the champion, a training dummy, an effects layer, and the
- * Azeroth Combat pieces (stance, range ring, reticle, area, popup, banner, Confirm, status aura).
- * scripts/demo.js drives it.
+ * The class preview: an overhead battle map with the hero's token and a training dummy,
+ * plus the Azeroth Combat pieces (stance, reach ring, reticle, area, popup, banner,
+ * Confirm, status aura). scripts/demo.js drives it.
  */
 export function renderArena(classKey, spec, faction) {
   const c = CLASSES[classKey];
-  const pose = c.pose;
-  const weapon = {
-    melee: `<path class="acc-weapon" d="M150 92 L196 38" /><path class="acc-weapon-head" d="M190 30 L206 44 L198 52 Z" />`,
-    ranged: `<path class="acc-weapon" d="M160 60 Q190 105 160 150" fill="none"/><path class="acc-string" d="M160 60 L160 150" />`,
-    caster: `<path class="acc-weapon" d="M162 150 L172 52" /><circle class="acc-orb" cx="173" cy="48" r="9" />`,
-  }[pose];
+  const f = faction ?? "neutral";
+  const initials = c.label.split(" ").map((w) => w[0]).join("");
+  const { hero, dummy, token: R } = SCENE;
   return `
-  <div class="acc-arena acc-arena-${faction ?? "neutral"}" data-class="${classKey}" style="--class-color:${c.color}">
-    <svg viewBox="0 0 600 230" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(c.label)} combat preview">
+  <div class="acc-arena acc-top acc-arena-${f}" data-class="${classKey}" style="--class-color:${c.color}">
+    <svg viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(c.label)} combat preview on a battle map">
       <defs>
-        <radialGradient id="acc-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="white" stop-opacity="0.95"/><stop offset="45%" stop-color="var(--fx)" stop-opacity="0.85"/><stop offset="100%" stop-color="var(--fx)" stop-opacity="0"/></radialGradient>
-        <radialGradient id="acc-st-glow" cx="50%" cy="50%" r="50%"><stop offset="40%" stop-color="var(--st)" stop-opacity="0"/><stop offset="80%" stop-color="var(--st)" stop-opacity="0.55"/><stop offset="100%" stop-color="var(--st)" stop-opacity="0"/></radialGradient>
-        <linearGradient id="acc-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="acc-sky-top"/><stop offset="100%" class="acc-sky-bottom"/></linearGradient>
+        <pattern id="ov-ground-horde" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#8a4a26"/><circle cx="12" cy="18" r="2" fill="#6e3618"/><circle cx="52" cy="60" r="3" fill="#9c5a30"/><circle cx="66" cy="14" r="1.6" fill="#5e2e14"/><path d="M4 70 L18 62 L26 66" stroke="#6a3416" stroke-width="1.5" fill="none"/><path d="M44 28 L56 34 L62 30" stroke="#6a3416" stroke-width="1.2" fill="none"/></pattern>
+        <pattern id="ov-ground-alliance" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#4f7a34"/><path d="M10 14 l2 -6 l2 6 M50 52 l2 -6 l2 6 M64 20 l2 -5 l2 5 M24 64 l2 -5 l2 5" stroke="#6a9a44" stroke-width="1.4" fill="none"/><circle cx="36" cy="30" r="1.8" fill="#e8e2a0"/><circle cx="70" cy="70" r="1.6" fill="#f0b8d8"/><circle cx="8" cy="44" r="2.5" fill="#44702c"/></pattern>
+        <pattern id="ov-ground-neutral" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#6f6a5e"/><path d="M0 40 H80 M40 0 V40 M20 40 V80 M60 40 V80" stroke="#57534a" stroke-width="2"/><circle cx="14" cy="16" r="2" fill="#7c776a"/><circle cx="58" cy="62" r="2.4" fill="#615c52"/></pattern>
+        <pattern id="ov-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0 H0 V40" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1"/></pattern>
+        <radialGradient id="ov-vignette" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient>
+        <radialGradient id="ov-fireglow"><stop offset="0%" stop-color="#ffb347" stop-opacity=".9"/><stop offset="100%" stop-color="#ff5a00" stop-opacity="0"/></radialGradient>
+        <radialGradient id="ov-hero-fill" cx="40%" cy="35%"><stop offset="0%" stop-color="color-mix(in srgb, var(--class-color) 70%, #fff)"/><stop offset="55%" stop-color="var(--class-color)"/><stop offset="100%" stop-color="color-mix(in srgb, var(--class-color) 35%, #000)"/></radialGradient>
+        <radialGradient id="ov-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="white" stop-opacity="0.95"/><stop offset="45%" stop-color="var(--fx)" stop-opacity="0.85"/><stop offset="100%" stop-color="var(--fx)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="ov-st-glow" cx="50%" cy="50%" r="50%"><stop offset="55%" stop-color="var(--st)" stop-opacity="0"/><stop offset="82%" stop-color="var(--st)" stop-opacity="0.7"/><stop offset="100%" stop-color="var(--st)" stop-opacity="0"/></radialGradient>
+        <filter id="ov-shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="2" dy="3" stdDeviation="2" flood-color="#000" flood-opacity=".6"/></filter>
       </defs>
-      <rect x="0" y="0" width="600" height="230" fill="url(#acc-sky)"/>
-      <path class="acc-hills" d="M0 170 Q80 130 160 160 T330 150 T480 158 T600 145 L600 230 L0 230 Z"/>
-      <rect class="acc-ground" x="0" y="185" width="600" height="45"/>
-
-      <!-- targeting on the ground -->
-      <ellipse class="acc-range" cx="130" cy="188" rx="420" ry="44"/>
-      <g class="acc-area">
-        <ellipse class="ar-circle" cx="478" cy="182" rx="78" ry="18"/>
-        <ellipse class="ar-burst" cx="130" cy="186" rx="120" ry="24"/>
-        <path class="ar-cone" d="M150 160 L520 92 Q560 140 520 200 Z"/>
-        <path class="ar-line" d="M150 112 L590 112 L590 142 L150 142 Z"/>
-      </g>
-      <ellipse class="acc-target-ring" cx="478" cy="188" rx="36" ry="8"/>
-      <ellipse class="acc-self-ring" cx="130" cy="188" rx="42" ry="9"/>
-
-      <!-- status auras -->
-      <ellipse class="acc-status acc-status-target" cx="478" cy="130" rx="46" ry="70" fill="url(#acc-st-glow)"/>
-      <ellipse class="acc-status acc-status-self" cx="130" cy="126" rx="48" ry="74" fill="url(#acc-st-glow)"/>
-
-      <g class="acc-dummy">
-        <rect x="474" y="96" width="8" height="92" class="acc-post"/>
-        <rect x="452" y="110" width="52" height="10" rx="3" class="acc-post"/>
-        <ellipse cx="478" cy="92" rx="18" ry="20" class="acc-sack"/>
-        <ellipse cx="478" cy="140" rx="22" ry="30" class="acc-sack"/>
+      <g class="ov-map">
+        <rect width="${SCENE.w}" height="${SCENE.h}" fill="url(#ov-ground-${f})"/>
+        ${scenery(f)}
+        <rect width="${SCENE.w}" height="${SCENE.h}" fill="url(#ov-grid)"/>
       </g>
 
-      <!-- ready stance: spell aura and weapons held behind -->
-      <g class="acc-stance">
-        <g class="st-aura">
-          <ellipse cx="130" cy="186" rx="46" ry="10" class="st-ring"/>
-          <ellipse cx="130" cy="186" rx="34" ry="7" class="st-ring st-ring-2"/>
-          <ellipse cx="130" cy="126" rx="40" ry="66" class="st-veil"/>
+      <g class="ov-groundfx">
+        <circle class="ov-reach" cx="${hero.x}" cy="${hero.y}" r="58"/>
+        <g class="acc-area"><circle class="ar-circle" r="100"/><circle class="ar-burst" r="98"/><path class="ar-cone" d=""/><path class="ar-line" d=""/></g>
+        <circle class="acc-target-ring" cx="${dummy.x}" cy="${dummy.y}" r="${R + 6}"/>
+      </g>
+
+      <g class="ov-token ov-dummy" transform="translate(${dummy.x} ${dummy.y})">
+        <circle class="acc-status acc-status-target" r="${R + 16}" fill="url(#ov-st-glow)"/>
+        <g class="acc-dummy">
+          <circle r="${R}" fill="#c9a86a" stroke="#b3261e" stroke-width="3" filter="url(#ov-shadow)"/>
+          <circle r="${R - 6}" fill="none" stroke="#b3261e" stroke-width="3"/><circle r="${R - 12}" fill="#b3261e"/>
+          <path d="M${-R + 3} 0 H${R - 3} M0 ${-R + 3} V${R - 3}" stroke="#7a5a2a" stroke-width="1.5" stroke-dasharray="3 3"/>
         </g>
-        <g class="st-main" transform="translate(118 102) rotate(32)"></g>
-        <g class="st-off" transform="translate(110 108) rotate(-38)"></g>
+        <g class="ov-status-icon" transform="translate(${-R + 2} ${-R + 2})"><rect x="-7" y="-7" width="14" height="14" rx="3"/><text y="4" text-anchor="middle"></text></g>
+        <text class="ov-nameplate" y="${R + 14}" text-anchor="middle">Training Dummy</text>
       </g>
 
-      <g class="acc-champion acc-pose-${pose}">
-        <ellipse cx="130" cy="188" rx="34" ry="6" class="acc-shadow"/>
-        <path class="acc-cloak" d="M112 80 Q100 140 98 186 L162 186 Q158 140 148 80 Z"/>
-        <path class="acc-body" d="M116 82 L144 82 L150 140 L110 140 Z"/>
-        <path class="acc-legs" d="M114 140 L122 186 L130 186 L130 150 L132 186 L140 186 L146 140 Z"/>
-        <circle class="acc-head" cx="130" cy="66" r="15"/>
-        <path class="acc-arm" d="M144 92 L160 104"/>
-        ${weapon}
-      </g>
-      <g class="acc-stance-front"><g class="st-front"></g></g>
-
-      <g class="acc-fx">
-        <circle class="fx-orb" cx="180" cy="100" r="13" fill="url(#acc-glow)"/>
-        <path class="fx-trail" d="M180 100 L470 120"/>
-        <path class="fx-arrow" d="M170 105 L196 105 M190 100 L198 105 L190 110"/>
-        <circle class="fx-flash" cx="200" cy="96" r="14" fill="url(#acc-glow)"/>
-        <path class="fx-streak" d="M205 100 L462 118"/>
-        <path class="fx-slash" d="M440 70 Q500 110 455 170"/>
-        <path class="fx-slash fx-slash-2" d="M505 72 Q450 115 500 168"/>
-        <circle class="fx-impact" cx="478" cy="120" r="30" fill="url(#acc-glow)"/>
-        <circle class="fx-burst" cx="478" cy="125" r="60" fill="url(#acc-glow)"/>
-        <ellipse class="fx-aura" cx="130" cy="125" rx="46" ry="70"/>
-        <g class="fx-heal"><circle cx="112" cy="170" r="5"/><circle cx="130" cy="176" r="4"/><circle cx="148" cy="168" r="5"/><circle cx="122" cy="160" r="3"/><circle cx="140" cy="158" r="3"/></g>
-        <text class="fx-crit" x="478" y="52" text-anchor="middle">CRITICAL!</text>
-        <text class="acc-float" x="478" y="70" text-anchor="middle"></text>
+      <g class="ov-token ov-hero" style="transform: translate(${hero.x}px, ${hero.y}px)">
+        <circle class="acc-status acc-status-self" r="${R + 16}" fill="url(#ov-st-glow)"/>
+        <circle class="acc-self-ring" r="${R + 6}"/>
+        <g class="acc-stance">
+          <g class="st-aura"><circle r="${R + 10}" class="st-ring"/><circle r="${R + 4}" class="st-ring st-ring-2"/><circle r="${R + 16}" class="st-veil"/></g>
+          <g class="st-main"></g><g class="st-off"></g>
+        </g>
+        <g class="ov-hero-body">
+          <circle r="${R}" fill="url(#ov-hero-fill)" stroke="#111" stroke-width="1" filter="url(#ov-shadow)"/>
+          <circle r="${R - 1.5}" fill="none" stroke="var(--class-color)" stroke-width="3"/>
+          <circle r="${R + 1.5}" fill="none" stroke="#3fd06a" stroke-width="1.5" opacity=".85"/>
+          <text class="ov-initials" y="6" text-anchor="middle">${esc(initials)}</text>
+        </g>
+        <g class="acc-stance-front"><g class="st-front"></g></g>
+        <g class="ov-status-icon" transform="translate(${-R + 2} ${-R + 2})"><rect x="-7" y="-7" width="14" height="14" rx="3"/><text y="4" text-anchor="middle"></text></g>
+        <text class="ov-nameplate" y="${R + 14}" text-anchor="middle">${esc(c.label)}</text>
       </g>
 
-      <!-- the aiming reticle -->
-      <g class="acc-reticle" style="transform: translate(170px, 120px)">
+      <g class="acc-fx"></g>
+
+      <g class="acc-reticle" style="transform: translate(${hero.x + 40}px, ${hero.y}px)">
         <circle r="15" class="rt-ring"/><circle r="3" class="rt-dot"/>
         <path class="rt-tick" d="M0 -22 L0 -12 M0 12 L0 22 M-22 0 L-12 0 M12 0 L22 0"/>
       </g>
+      <rect class="ov-vignette" width="${SCENE.w}" height="${SCENE.h}" fill="url(#ov-vignette)" pointer-events="none"/>
     </svg>
     <div class="acc-ab-banner"><div class="acc-ab-title"></div><div class="acc-ab-text"></div></div>
     <div class="acc-ab-popup"><div class="acc-ab-q"></div><div class="acc-ab-btns"><span class="acc-ab-btn acc-ab-yes">Cast</span><span class="acc-ab-btn">Cancel</span></div></div>

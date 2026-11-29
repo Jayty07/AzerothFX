@@ -6,6 +6,9 @@ import { BASE_CLASS, DAMAGE_SCHOOL, SPELL_SCHOOL, PROFILES, NAMED } from "./reci
 
 export const MODULE_ID = "azeroth-fx";
 
+/** WoW warglaives (Demon Hunter). D&D's polearm "glaive" is a different weapon and is left alone. */
+export const WARGLAIVE = /war\s?-?glaives?|twin\s?blades?|azzinoth|throw(n)? glaive|glaive tempest/i;
+
 const first = (v) => (v ? Array.from(v)[0] : undefined);
 const lower = (s) => String(s ?? "").toLowerCase();
 
@@ -107,6 +110,9 @@ export function classifyAttack(activity) {
   if (/claw|talon|rake/.test(name)) return { kind: "melee", sub: "claw", base };
 
   const isRanged = range === "ranged" || /^(simple|martial)r$/i.test(item?.system?.type?.value ?? "");
+  if (WARGLAIVE.test(name)) {
+    return isRanged || /throw/.test(name) ? { kind: "ranged", sub: "thrown", base: "warglaive" } : { kind: "melee", sub: "warglaive", base: "warglaive", dmg: "slashing" };
+  }
   if (isRanged) {
     const text = `${name} ${base}`;
     if (hasProp("fir") || /gun|rifle|musket|pistol|blunderbuss|boomstick|firearm|cannon|blaster/.test(text)) return { kind: "ranged", sub: "gun", base };

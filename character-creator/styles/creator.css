@@ -11,6 +11,10 @@
 }
 .azeroth-cc .window-content { padding: 0; overflow: hidden; background: #0b0a09; color: var(--acc-ink); }
 .azeroth-cc button { font-family: inherit; }
+/* Foundry v13+ gives every button a fixed height and centered single-line layout; the creator's cards need their own size */
+.azeroth-cc button.acc-tile, .azeroth-cc button.acc-origin, .azeroth-cc button.acc-faction-card, .azeroth-cc button.acc-chip, .azeroth-cc button.acc-nav-step { height: auto; min-height: 0; line-height: 1.2; white-space: normal; flex: none; }
+.azeroth-cc button.acc-nav-step, .azeroth-cc button.acc-origin { justify-content: flex-start; text-align: left; }
+.azeroth-cc button.acc-origin { align-items: flex-start; }
 
 .acc-shell {
   display: grid;
@@ -84,21 +88,25 @@
 .acc-faction-motto { font-size: 12px; color: var(--acc-muted); font-style: italic; text-align: center; }
 
 /* tiles (species, class) */
-.acc-group { margin-bottom: 14px; }
-.acc-group-title { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc-gold-dim); border-bottom: 1px solid rgba(138,113,40,.4); margin-bottom: 8px; padding-bottom: 2px; }
-.acc-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
-.acc-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--acc-ink); cursor: pointer; }
+.acc-group { margin-bottom: 20px; }
+.acc-group-title { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc-gold); border-bottom: 1px solid rgba(138,113,40,.55); margin-bottom: 10px; padding-bottom: 4px; }
+.acc-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 12px; align-items: stretch; }
+.acc-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 118px; padding: 14px 6px 10px; border: 1px solid rgba(138,113,40,.45); border-radius: 8px; background: linear-gradient(180deg, rgba(44,33,22,.8), rgba(12,10,8,.9)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.5); color: var(--acc-ink); cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.acc-tile:hover { border-color: var(--acc-gold-dim); transform: translateY(-2px); }
 .acc-tile:hover .acc-tile-crest { box-shadow: 0 0 12px rgba(212,175,55,.6); }
-.acc-tile-crest { display: grid; place-items: center; width: 58px; height: 58px; border: 2px solid var(--acc-gold-dim); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a2c1c, #0d0a07); font-size: 24px; color: var(--acc-gold); }
+.acc-tile.selected { border-color: var(--acc-gold); background: linear-gradient(180deg, color-mix(in srgb, var(--acc-accent) 35%, #1a130c), rgba(12,10,8,.92)); box-shadow: 0 0 14px rgba(212,175,55,.45), inset 0 0 0 1px rgba(212,175,55,.35); }
+.acc-tile-crest { flex: none; display: grid; place-items: center; width: 58px; height: 58px; min-width: 58px; min-height: 58px; aspect-ratio: 1; box-sizing: border-box; border: 2px solid var(--acc-gold-dim); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a2c1c, #0d0a07); font-size: 24px; line-height: 1; color: var(--acc-gold); }
 .acc-tile.selected .acc-tile-crest { border-color: var(--acc-gold); box-shadow: 0 0 16px rgba(212,175,55,.8); }
 .acc-tile.selected .acc-tile-name { color: #fff3cf; }
-.acc-tile-name { font-size: 12.5px; text-align: center; }
+.acc-tile-name { font-size: 13px; line-height: 1.15; text-align: center; }
 .acc-class-crest { border-color: var(--class-color); color: var(--class-color); font-family: "Modesto Condensed", serif; font-size: 22px; }
 .acc-class-tile.selected .acc-class-crest { box-shadow: 0 0 16px var(--class-color); }
 .acc-class-tile .acc-tile-name { color: var(--class-color); }
 .acc-class-tile.locked { opacity: .35; filter: grayscale(.7); }
-.acc-hero-badge { position: absolute; top: 4px; right: 6px; padding: 0 4px; border-radius: 3px; background: var(--acc-gold); color: #1a1208; font-size: 9px; font-weight: bold; text-transform: uppercase; }
-.acc-class-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.acc-hero-badge { position: absolute; top: 5px; right: 5px; line-height: 1.5; padding: 0 4px; border-radius: 3px; background: var(--acc-gold); color: #1a1208; font-size: 9px; font-weight: bold; text-transform: uppercase; }
+.acc-class-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
+.acc-class-tile { border-top: 3px solid var(--class-color); }
+.acc-class-tile.selected { background: linear-gradient(180deg, color-mix(in srgb, var(--class-color) 28%, #1a130c), rgba(12,10,8,.92)); border-color: var(--class-color); box-shadow: 0 0 14px color-mix(in srgb, var(--class-color) 55%, transparent); }
 
 .acc-chips, .acc-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .acc-chip { padding: 4px 10px; border: 1px solid var(--acc-gold-dim); border-radius: 14px; background: rgba(0,0,0,.4); color: var(--acc-ink); font-size: 12px; cursor: pointer; }
@@ -110,104 +118,10 @@
 .acc-arena-empty { padding: 40px; text-align: center; color: var(--acc-muted); }
 .acc-arena { position: relative; --fx: #ffffff; border-radius: 6px; overflow: hidden; }
 .acc-arena svg { display: block; width: 100%; height: auto; }
-.acc-arena .acc-sky-top { stop-color: #2a2418; }
-.acc-arena .acc-sky-bottom { stop-color: #5a4524; }
-.acc-arena-horde .acc-sky-top { stop-color: #2a0b08; }
-.acc-arena-horde .acc-sky-bottom { stop-color: #7a2a12; }
-.acc-arena-alliance .acc-sky-top { stop-color: #0b1530; }
-.acc-arena-alliance .acc-sky-bottom { stop-color: #33547e; }
-.acc-hills { fill: rgba(0,0,0,.45); }
-.acc-ground { fill: #241a10; }
-.acc-post { fill: #6b4a2a; }
-.acc-sack { fill: #b59a62; stroke: #6b5530; stroke-width: 2; }
-.acc-shadow { fill: rgba(0,0,0,.5); }
-.acc-cloak { fill: color-mix(in srgb, var(--class-color) 35%, #120d09); }
-.acc-body, .acc-legs, .acc-head { fill: #1c1510; stroke: var(--class-color); stroke-width: 2; }
-.acc-arm, .acc-weapon, .acc-string { stroke: #d9c9a0; stroke-width: 4; stroke-linecap: round; fill: none; }
-.acc-string { stroke-width: 1; }
-.acc-weapon-head { fill: #d9c9a0; }
-.acc-orb { fill: var(--fx); filter: drop-shadow(0 0 6px var(--fx)); }
-.acc-champion, .acc-dummy, .acc-fx * { transform-box: fill-box; transform-origin: center; }
-.acc-fx > * { opacity: 0; }
-.fx-trail, .fx-streak { stroke: var(--fx); stroke-width: 3; stroke-linecap: round; fill: none; stroke-dasharray: 300; stroke-dashoffset: 300; }
-.fx-arrow { stroke: #e9dcb8; stroke-width: 3; fill: none; stroke-linecap: round; }
-.fx-slash { stroke: var(--fx); stroke-width: 6; stroke-linecap: round; fill: none; stroke-dasharray: 140; stroke-dashoffset: 140; filter: drop-shadow(0 0 6px var(--fx)); }
-.fx-aura { fill: none; stroke: var(--fx); stroke-width: 4; filter: drop-shadow(0 0 10px var(--fx)); }
-.fx-heal circle { fill: var(--fx); filter: drop-shadow(0 0 5px var(--fx)); }
-.fx-crit { fill: #ffd34d; font-family: "Modesto Condensed", serif; font-size: 26px; font-weight: bold; stroke: #3a1d00; stroke-width: 1; }
-.acc-arena-caption { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: "Modesto Condensed", serif; font-size: 22px; color: #fff; text-shadow: 0 0 6px var(--fx), 0 2px 3px #000; pointer-events: none; }
-/* the moves, as action-bar icon boxes */
-.acc-beats { display: flex; gap: 10px; margin: 8px 0 0; padding: 6px 8px; list-style: none; font-size: 12.5px; border: 1px solid var(--acc-gold-dim); border-radius: 6px; background: linear-gradient(180deg, #221c15, #120f0b); }
-.acc-beats li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--acc-muted); cursor: pointer; }
-.acc-beats li:hover { color: #fff; }
-.acc-beat-icon { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; color: var(--fx); border: 1px solid #000; border-radius: 3px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fx) 35%, #120e0a), #060504 75%); box-shadow: inset 0 0 0 2px #4b3f2c, 0 1px 3px #000; text-shadow: 0 0 8px var(--fx); }
-.acc-beat-crit { position: absolute; top: 0; right: 3px; font-size: 12px; color: #ff8000; text-shadow: 0 0 3px #000; }
-.acc-beat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acc-beats li.active { color: #fff; }
-.acc-beats li.active .acc-beat-icon { box-shadow: inset 0 0 0 2px #ffd100, inset 0 0 12px color-mix(in srgb, #ffd100 50%, transparent), 0 0 10px color-mix(in srgb, var(--fx) 60%, transparent); }
-.acc-beats li.pressed .acc-beat-icon { animation: acc-press .35s ease-out; }
-.acc-preview-note { margin: 4px 0 6px; }
-@keyframes acc-press { 30% { transform: scale(.86); filter: brightness(1.6); } }
-
-/* melee: lunge, slash, impact */
-.acc-arena.fx-melee .acc-champion { animation: acc-lunge 1.3s ease-in-out; }
-.acc-arena.fx-melee .fx-slash { animation: acc-slash 1.3s ease-out; }
-.acc-arena.fx-melee .fx-impact { animation: acc-pop 1.3s ease-out; animation-delay: .1s; }
-.acc-arena.fx-melee .acc-dummy { animation: acc-hit 1.3s ease-out; }
-/* ranged: arrow flight */
-.acc-arena.fx-ranged .fx-arrow { animation: acc-arrow .9s linear; }
-.acc-arena.fx-ranged .fx-impact { animation: acc-pop-late 1.2s ease-out; }
-.acc-arena.fx-ranged .acc-dummy { animation: acc-hit-late 1.2s ease-out; }
-/* gun: muzzle flash and tracer */
-.acc-arena.fx-gun .fx-flash { animation: acc-flash .5s ease-out; }
-.acc-arena.fx-gun .fx-streak { animation: acc-streak .6s ease-out; }
-.acc-arena.fx-gun .fx-impact { animation: acc-pop-quick 1s ease-out; }
-.acc-arena.fx-gun .acc-dummy { animation: acc-hit-quick 1s ease-out; }
-/* spells */
-.acc-arena.fx-projectile .acc-orb, .acc-arena.fx-burst .acc-orb { animation: acc-charge 1.2s ease-in-out; }
-.acc-arena.fx-projectile .fx-orb { animation: acc-orb 1.1s ease-in; }
-.acc-arena.fx-projectile .fx-trail { animation: acc-trail 1.1s ease-in; }
-.acc-arena.fx-projectile .fx-impact { animation: acc-pop-late 1.5s ease-out; }
-.acc-arena.fx-projectile .acc-dummy { animation: acc-hit-late 1.5s ease-out; }
-.acc-arena.fx-burst .fx-burst { animation: acc-burst 1.4s ease-out; }
-.acc-arena.fx-burst .acc-dummy { animation: acc-hit-late 1.4s ease-out; }
-.acc-arena.fx-heal .fx-heal circle { animation: acc-rise 1.6s ease-out; }
-.acc-arena.fx-heal .fx-heal circle:nth-child(2) { animation-delay: .15s; }
-.acc-arena.fx-heal .fx-heal circle:nth-child(3) { animation-delay: .3s; }
-.acc-arena.fx-heal .fx-heal circle:nth-child(4) { animation-delay: .45s; }
-.acc-arena.fx-heal .fx-heal circle:nth-child(5) { animation-delay: .6s; }
-.acc-arena.fx-heal .fx-heal, .acc-arena.fx-heal .fx-aura { opacity: 1; }
-.acc-arena.fx-heal .fx-aura { animation: acc-aura-soft 1.6s ease-out; }
-.acc-arena.fx-buff .fx-aura { animation: acc-aura 1.6s ease-out; }
-.acc-arena.fx-crit-on svg { animation: acc-shake .45s .35s; }
-.acc-arena.fx-crit-on .fx-crit { animation: acc-crit 1.4s ease-out .3s; }
-.acc-arena.fx-crit-on .fx-slash-2 { animation-delay: .15s; }
-
-@keyframes acc-lunge { 0%,100% { transform: translateX(0); } 35%,55% { transform: translateX(255px); } }
-@keyframes acc-slash { 0%,30% { opacity: 0; stroke-dashoffset: 140; } 40% { opacity: 1; } 55% { opacity: 1; stroke-dashoffset: 0; } 80%,100% { opacity: 0; stroke-dashoffset: 0; } }
-@keyframes acc-pop { 0%,38% { opacity: 0; transform: scale(.2); } 48% { opacity: 1; transform: scale(1); } 75%,100% { opacity: 0; transform: scale(1.6); } }
-@keyframes acc-pop-late { 0%,62% { opacity: 0; transform: scale(.2); } 72% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.8); } }
-@keyframes acc-pop-quick { 0%,28% { opacity: 0; transform: scale(.2); } 38% { opacity: 1; transform: scale(1); } 80%,100% { opacity: 0; transform: scale(1.5); } }
-@keyframes acc-hit { 0%,42%,70%,100% { transform: translateX(0) rotate(0); } 48% { transform: translateX(10px) rotate(4deg); } 56% { transform: translateX(-4px) rotate(-2deg); } }
-@keyframes acc-hit-late { 0%,64%,92%,100% { transform: translateX(0) rotate(0); } 70% { transform: translateX(10px) rotate(4deg); } 78% { transform: translateX(-4px) rotate(-2deg); } }
-@keyframes acc-hit-quick { 0%,30%,60%,100% { transform: translateX(0); } 38% { transform: translateX(9px) rotate(3deg); } 46% { transform: translateX(-3px); } }
-@keyframes acc-arrow { 0% { opacity: 1; transform: translateX(0); } 90% { opacity: 1; transform: translateX(262px) translateY(12px); } 100% { opacity: 0; transform: translateX(262px) translateY(12px); } }
-@keyframes acc-flash { 0% { opacity: 1; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(1.8); } }
-@keyframes acc-streak { 0% { opacity: 1; stroke-dashoffset: 300; } 50% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
-@keyframes acc-charge { 0%,100% { transform: scale(1); } 30% { transform: scale(1.8); } }
-@keyframes acc-orb { 0%,20% { opacity: 0; transform: translate(0,0) scale(.5); } 25% { opacity: 1; transform: translate(0,0) scale(1); } 90% { opacity: 1; transform: translate(290px,20px) scale(1.2); } 100% { opacity: 0; transform: translate(290px,20px) scale(1.4); } }
-@keyframes acc-trail { 0%,20% { opacity: 0; stroke-dashoffset: 300; } 30% { opacity: .9; } 90% { opacity: .6; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
-@keyframes acc-burst { 0%,20% { opacity: 0; transform: scale(.1); } 40% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.5); } }
-@keyframes acc-rise { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-110px); } }
-@keyframes acc-aura-soft { 0% { opacity: 0; } 40% { opacity: .55; } 100% { opacity: 0; } }
-@keyframes acc-aura { 0% { opacity: 0; transform: scale(.6); } 35% { opacity: 1; transform: scale(1.05); } 70% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
-@keyframes acc-shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-5px,2px); } 50% { transform: translate(5px,-2px); } 75% { transform: translate(-3px,1px); } }
-@keyframes acc-crit { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.2); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-10px); } }
-@media (prefers-reduced-motion: reduce) { .acc-arena * { animation: none !important; } .acc-arena .fx-impact { opacity: .8; } }
 
 /* origin cards */
-.acc-origin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-.acc-origin { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--acc-gold-dim); border-left: 4px solid var(--acc-gold-dim); border-radius: 4px; background: rgba(0,0,0,.45); color: var(--acc-ink); text-align: left; cursor: pointer; }
+.acc-origin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; align-items: stretch; }
+.acc-origin { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px; min-height: 58px; padding: 9px 11px; box-shadow: 0 2px 5px rgba(0,0,0,.45); border: 1px solid var(--acc-gold-dim); border-left: 4px solid var(--acc-gold-dim); border-radius: 4px; background: rgba(0,0,0,.45); color: var(--acc-ink); text-align: left; cursor: pointer; }
 .acc-of-horde { border-left-color: #b3261e; }
 .acc-of-alliance { border-left-color: #2a5db0; }
 .acc-of-neutral { border-left-color: #c9a227; }
@@ -239,58 +153,98 @@
 /* sidebar button */
 .azeroth-cc-open { flex: 1 1 100%; margin-top: 4px; border: 1px solid #8a7128; background: linear-gradient(180deg, #3a2412, #1b120a); color: #f3e9d2; }
 /* keep each animation's first frame during delays and its last frame after it ends */
-.acc-arena * { animation-fill-mode: both; }
 
 
-/* ---------------- Azeroth Combat-style class demo ---------------- */
-.acc-arena { --st: #ffd100; }
-.acc-arena-caption { opacity: 0; transition: opacity .2s; }
+
+/* the moves, as action-bar icon boxes */
+.acc-beats { display: flex; gap: 10px; margin: 8px 0 0; padding: 6px 8px; list-style: none; font-size: 12.5px; border: 1px solid var(--acc-gold-dim); border-radius: 6px; background: linear-gradient(180deg, #221c15, #120f0b); }
+.acc-beats li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--acc-muted); cursor: pointer; }
+.acc-beats li:hover { color: #fff; }
+.acc-beat-icon { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; color: var(--fx); border: 1px solid #000; border-radius: 3px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fx) 35%, #120e0a), #060504 75%); box-shadow: inset 0 0 0 2px #4b3f2c, 0 1px 3px #000; text-shadow: 0 0 8px var(--fx); }
+.acc-beat-crit { position: absolute; top: 0; right: 3px; font-size: 12px; color: #ff8000; text-shadow: 0 0 3px #000; }
+.acc-beat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-beats li.active { color: #fff; }
+.acc-beats li.active .acc-beat-icon { box-shadow: inset 0 0 0 2px #ffd100, inset 0 0 12px color-mix(in srgb, #ffd100 50%, transparent), 0 0 10px color-mix(in srgb, var(--fx) 60%, transparent); }
+.acc-beats li.pressed .acc-beat-icon { animation: acc-press .35s ease-out; }
+.acc-preview-note { margin: 4px 0 6px; }
+@keyframes acc-press { 30% { transform: scale(.86); filter: brightness(1.6); } }
+
+/* ---------------- class preview: overhead battle map ---------------- */
+.acc-top { --st: #ffd100; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(212,175,55,.35); }
+.acc-top svg { background: #222; }
+.acc-arena-caption { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: "Modesto Condensed", serif; font-size: 22px; color: #fff; text-shadow: 0 0 6px var(--fx), 0 2px 3px #000; pointer-events: none; opacity: 0; transition: opacity .2s; }
 .acc-arena.ph-caption .acc-arena-caption { opacity: 1; }
+.acc-top .acc-fx * , .acc-top .fxm { transform-box: view-box; transform-origin: 0 0; }
+.ov-flame { animation: ov-flicker .3s steps(2) infinite; }
+@keyframes ov-flicker { 50% { r: 9; fill: #ffd27a; } }
 
-/* ground: range ring, area, target and self rings */
-.acc-range { fill: none; stroke: var(--fx); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: 0; transition: opacity .3s; }
-.acc-range.show { opacity: .55; }
+/* tokens */
+.ov-initials { font-family: "Modesto Condensed", serif; font-size: 17px; fill: #fff; stroke: #000; stroke-width: 3px; paint-order: stroke; }
+.ov-nameplate { font-family: "Signika", sans-serif; font-size: 10px; fill: #fff; stroke: #000; stroke-width: 3px; paint-order: stroke; }
+.ov-nameplate { transition: opacity .25s; }
+.acc-arena.ph-adjacent .ov-nameplate { opacity: 0; }
+.ov-status-icon { opacity: 0; transition: opacity .25s; }
+.ov-status-icon.show { opacity: 1; }
+.ov-status-icon rect { fill: var(--st); stroke: #000; stroke-width: 1; }
+.ov-status-icon text { font-size: 10px; font-weight: bold; fill: #000; }
+.acc-dummy { transition: filter .2s; }
+.acc-dummy.hover { filter: drop-shadow(0 0 4px #ffd100) drop-shadow(0 0 9px #ffd100); }
+
+/* targeting on the map */
+.ov-reach { fill: none; stroke: var(--fx); stroke-width: 2; stroke-dasharray: 8 6; opacity: 0; transition: opacity .3s; }
+.ov-reach.show { opacity: .75; }
 .acc-area > * { fill: color-mix(in srgb, var(--fx) 28%, transparent); stroke: var(--fx); stroke-width: 2; stroke-dasharray: 7 5; opacity: 0; transition: opacity .3s; }
 .acc-area.show[data-shape="circle"]:not([data-self="1"]) .ar-circle,
 .acc-area.show[data-shape="circle"][data-self="1"] .ar-burst,
 .acc-area.show[data-shape="cone"] .ar-cone,
 .acc-area.show[data-shape="line"] .ar-line { opacity: 1; animation: acc-area-aim 1s ease-in-out infinite; }
 .acc-area.locked > * { stroke-dasharray: none; stroke-width: 3; animation: none !important; filter: drop-shadow(0 0 6px var(--fx)); }
-.acc-target-ring { fill: rgba(255, 60, 40, .2); stroke: #ff4a3d; stroke-width: 3; opacity: 0; transition: opacity .2s; }
+.acc-target-ring { fill: rgba(255,60,40,.18); stroke: #ff4a3d; stroke-width: 3; opacity: 0; transition: opacity .2s; }
 .acc-target-ring.selected { opacity: 1; filter: drop-shadow(0 0 5px #ff4a3d); }
-.acc-self-ring { fill: rgba(63, 199, 235, .2); stroke: #3fc7eb; stroke-width: 3; opacity: 0; transition: opacity .2s; }
+.acc-self-ring { fill: rgba(63,199,235,.18); stroke: #3fc7eb; stroke-width: 3; opacity: 0; transition: opacity .2s; }
 .acc-self-ring.show { opacity: 1; filter: drop-shadow(0 0 6px #3fc7eb); animation: acc-pulse-soft 1s ease-in-out infinite; }
-.acc-dummy { transition: filter .2s; }
-.acc-dummy.hover { filter: drop-shadow(0 0 6px #ffd100) drop-shadow(0 0 12px #ffd100); }
 
-/* ready stance */
+/* ready stance around the token */
 .acc-stance > *, .acc-stance-front > * { opacity: 0; transition: opacity .25s; }
 .acc-arena.st-melee .st-main, .acc-arena.st-melee .st-off, .acc-arena.st-ranged .st-front { opacity: 1; }
 .acc-arena.st-melee .st-aura, .acc-arena.st-ranged .st-aura, .acc-arena.st-spell .st-aura { opacity: 1; }
 .acc-arena.st-melee .st-veil, .acc-arena.st-ranged .st-veil { display: none; }
-.acc-arena.st-melee .acc-champion .acc-weapon, .acc-arena.st-melee .acc-champion .acc-weapon-head,
-.acc-arena.st-ranged .acc-champion .acc-weapon, .acc-arena.st-ranged .acc-champion .acc-string { opacity: 0; }
-.st-ring { fill: color-mix(in srgb, var(--fx) 25%, transparent); stroke: var(--fx); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--fx)); animation: acc-pulse-soft 1.2s ease-in-out infinite; }
-.st-ring-2 { stroke-dasharray: 10 6; animation: acc-spin-dash 1.6s linear infinite; }
-.st-veil { fill: none; stroke: var(--fx); stroke-width: 2; stroke-dasharray: 4 9; opacity: .8; filter: drop-shadow(0 0 8px var(--fx)); animation: acc-spin-dash 2.4s linear infinite; }
-.acc-arena.st-spell .acc-orb { filter: drop-shadow(0 0 8px var(--fx)); fill: var(--fx); }
-.w-metal { fill: #d9dce3; stroke: #2a2a2a; stroke-width: 1; }
-.w-wood { fill: #7a4a22; stroke: #2a1608; stroke-width: 1; }
+.st-ring { fill: color-mix(in srgb, var(--fx) 22%, transparent); stroke: var(--fx); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--fx)); animation: acc-pulse-soft 1.2s ease-in-out infinite; }
+.st-ring-2 { fill: none; stroke-dasharray: 9 6; animation: acc-spin-dash 1.6s linear infinite; }
+.st-veil { fill: none; stroke: var(--fx); stroke-width: 2; stroke-dasharray: 3 8; filter: drop-shadow(0 0 8px var(--fx)); animation: acc-spin-dash 2.4s linear infinite; }
+.w-metal { fill: #d9dce3; stroke: #2a2a2a; stroke-width: 1.5; }
+.w-wood { fill: #7a4a22; stroke: #2a1608; stroke-width: 1.5; }
 .w-accent { fill: var(--fx); filter: drop-shadow(0 0 5px var(--fx)); }
 .w-skin { fill: #c9a27a; }
-.w-stroke { fill: none; stroke-width: 4; stroke-linecap: round; }
+.w-stroke { fill: none; stroke-width: 5; stroke-linecap: round; }
 .w-wood.w-stroke { stroke: #7a4a22; }
 .w-accent.w-stroke { stroke: var(--fx); }
-.w-string { stroke: #eee; stroke-width: 1; }
-.st-main, .st-off, .st-front { filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+.w-string { stroke: #eee; stroke-width: 1.5; }
+.st-main, .st-off, .st-front { filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.8)); }
 
 /* reticle */
 .acc-reticle { opacity: 0; transition: opacity .2s; }
 .acc-reticle.show { opacity: 1; }
-.acc-reticle .rt-ring { fill: rgba(255, 209, 0, .12); stroke: #ffd100; stroke-width: 2; }
+.acc-reticle .rt-ring { fill: rgba(255,209,0,.12); stroke: #ffd100; stroke-width: 2; }
 .acc-reticle .rt-dot { fill: #ffd100; }
 .acc-reticle .rt-tick { stroke: #ffd100; stroke-width: 2; }
-.acc-reticle.pressed .rt-ring { animation: acc-click .35s ease-out; }
+.acc-reticle.pressed .rt-ring { animation: acc-click .35s ease-out; transform-box: fill-box; transform-origin: center; }
+
+/* effects */
+.fx-slash { fill: none; stroke: var(--fx); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 5px var(--fx)); }
+.fx-arrow { fill: none; stroke: #f0e2bc; stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 2px #000); }
+.fx-streak { stroke: #ffe9a8; stroke-width: 2.5; filter: drop-shadow(0 0 4px #ffb347); }
+.fx-trail { stroke: var(--fx); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--fx)); }
+.fx-beam { stroke: var(--fx); stroke-width: 14; stroke-linecap: round; filter: drop-shadow(0 0 10px var(--fx)) drop-shadow(0 0 4px #fff); }
+.fx-cone { fill: color-mix(in srgb, var(--fx) 60%, transparent); stroke: var(--fx); stroke-width: 2; filter: drop-shadow(0 0 10px var(--fx)); }
+.fx-ring { fill: none; stroke: var(--fx); stroke-width: 3; filter: drop-shadow(0 0 6px var(--fx)); }
+.fx-spark { fill: var(--fx); filter: drop-shadow(0 0 4px var(--fx)); }
+.fx-glaive { filter: drop-shadow(0 0 6px var(--fx)); }
+.fx-crit { fill: #ffd34d; font-family: "Modesto Condensed", serif; font-size: 22px; font-weight: bold; stroke: #3a1d00; stroke-width: 3px; paint-order: stroke; }
+.acc-float { font-family: "Modesto Condensed", serif; font-size: 22px; font-weight: bold; stroke: #000; stroke-width: 3px; paint-order: stroke; fill: #fff; }
+.acc-float-crit { fill: #ff8000; font-size: 28px; }
+.acc-float-heal { fill: #1eff00; }
+.acc-float-buff { fill: #ffd100; font-size: 16px; }
 
 /* status auras (mirrors Azeroth FX's styles) */
 .acc-status { opacity: 0; transition: opacity .3s; transform-box: fill-box; transform-origin: center; }
@@ -299,17 +253,10 @@
 .acc-status.show[data-style="electric"] { animation: acc-st-jitter .18s steps(2) infinite; }
 .acc-status.show[data-style="toxic"], .acc-status.show[data-style="fumes"] { animation: acc-st-rise 1.4s ease-in-out infinite; }
 .acc-status.show[data-style="shadow"] { animation: acc-st-pulse 2.6s ease-in-out infinite; filter: brightness(.7); }
-.acc-status-target.show[data-style="tremble"] ~ .acc-dummy { animation: acc-tremble .14s linear infinite; }
-.acc-status-target.show[data-style="stone"] ~ .acc-dummy { filter: grayscale(1) brightness(.85); }
-.acc-status-target.show[data-style="fade"] ~ .acc-dummy { filter: grayscale(.8) brightness(.6); }
-.acc-status-target.show[data-style="outline"] ~ .acc-dummy { filter: drop-shadow(0 0 2px var(--st)) drop-shadow(0 0 2px var(--st)); }
-
-/* floating combat text */
-.acc-float { opacity: 0; font-family: "Modesto Condensed", serif; font-size: 26px; font-weight: bold; stroke: #000; stroke-width: 1px; paint-order: stroke; fill: #fff; }
-.acc-float.show { animation: acc-float 1.6s ease-out forwards; }
-.acc-float-crit { fill: #ff8000; font-size: 34px; }
-.acc-float-heal { fill: #1eff00; }
-.acc-float-buff { fill: #ffd100; font-size: 20px; }
+.acc-status.show[data-style="tremble"] ~ .acc-dummy, .acc-status.show[data-style="tremble"] ~ .ov-hero-body { animation: acc-tremble .14s linear infinite; }
+.acc-status.show[data-style="stone"] ~ .acc-dummy { filter: grayscale(1) brightness(.85); }
+.acc-status.show[data-style="fade"] ~ .acc-dummy { filter: grayscale(.8) brightness(.6); }
+.acc-status.show[data-style="outline"] ~ .acc-dummy, .acc-status.show[data-style="outline"] ~ .ov-hero-body { filter: drop-shadow(0 0 2px var(--st)) drop-shadow(0 0 3px var(--st)); }
 
 /* WoW overlays */
 .acc-ab-banner, .acc-ab-popup, .acc-ab-confirm, .acc-ab-status { position: absolute; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; font-family: "Signika", sans-serif; }
@@ -330,19 +277,15 @@
 .acc-ab-cancel { padding: 3px 10px; font-size: 14px; color: #e8d8b0; background: linear-gradient(180deg, #4a4036, #2b241d 52%, #15110c); }
 .acc-ab-cancel i { color: #ff6b5a; }
 .acc-ab-status { top: 12%; padding: 2px 9px; font-size: 12px; font-weight: bold; color: #fff; border: 1px solid var(--st); border-radius: 10px; background: color-mix(in srgb, var(--st) 30%, #0b0a09); box-shadow: 0 0 8px var(--st); transform: translate(-50%, 6px); }
-.acc-ab-status[data-side="target"] { left: 79.7%; }
-.acc-ab-status[data-side="self"] { left: 21.7%; }
 .acc-ab-status.show { opacity: 1; transform: translate(-50%, 0); }
 
 @keyframes acc-area-aim { 50% { opacity: .65; } }
 @keyframes acc-pulse-soft { 50% { opacity: .55; } }
-@keyframes acc-spin-dash { to { stroke-dashoffset: -32; } }
+@keyframes acc-spin-dash { to { stroke-dashoffset: -30; } }
 @keyframes acc-click { 0% { transform: scale(1); } 40% { transform: scale(.6); } 100% { transform: scale(1); } }
-@keyframes acc-st-pulse { 0%, 100% { opacity: .65; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.04); } }
-@keyframes acc-st-flicker { 0% { opacity: .75; transform: scale(1, 1); } 100% { opacity: 1; transform: scale(1.03, 1.07); } }
+@keyframes acc-st-pulse { 0%, 100% { opacity: .65; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes acc-st-flicker { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 1; transform: scale(1.07); } }
 @keyframes acc-st-jitter { 0% { opacity: .6; transform: translate(-1px, 1px); } 100% { opacity: 1; transform: translate(1px, -1px); } }
-@keyframes acc-st-rise { 0%, 100% { opacity: .7; transform: translateY(2px) scale(.98); } 50% { opacity: 1; transform: translateY(-4px) scale(1.03); } }
+@keyframes acc-st-rise { 0%, 100% { opacity: .7; transform: translateY(2px) scale(.98); } 50% { opacity: 1; transform: translateY(-3px) scale(1.04); } }
 @keyframes acc-tremble { 0% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } 100% { transform: translateX(-1.5px); } }
-@keyframes acc-float { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 30% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
-.acc-float { transform-box: fill-box; transform-origin: center; }
-@media (prefers-reduced-motion: reduce) { .acc-status.show, .st-ring, .st-veil, .acc-area > * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .acc-status.show, .st-ring, .st-veil, .acc-area > *, .ov-flame { animation: none !important; } }

@@ -178,7 +178,9 @@ function rangedCandidates(info) {
 
 /** Melee or ranged weapon attack. */
 function weaponSequence(seq, { source, targets, info, profile, hits, crit }) {
+  if (info.kind === "ranged" && info.sub === "warglaive") info = { ...info, sub: "thrown", base: "warglaive" };
   const isMelee = info.kind === "melee";
+  const warglaive = info.base === "warglaive";
   const candidates = isMelee ? meleeCandidates(info, profile) : rangedCandidates(info);
   const fireKey = isMelee ? (info.sub === "unarmed" ? "melee.unarmed" : "melee.swing") : `ranged.${["bow", "crossbow", "gun"].includes(info.sub) ? info.sub : "thrown"}`;
 
@@ -202,7 +204,18 @@ function weaponSequence(seq, { source, targets, info, profile, hits, crit }) {
         } catch {}
       }
     });
-    if (swing) swing.waitUntilFinished(isMelee ? -900 : -300);
+    // warglaives: a second, mirrored slash crossing the first
+    if (swing && isMelee && warglaive) {
+      swing.waitUntilFinished(-1100);
+      addEffect(seq, candidates, (e) => {
+        e.atLocation(source).stretchTo(target).mirrorY().missed(!hit);
+        if (profile.meleeHue) { try { e.filter("ColorMatrix", { hue: profile.meleeHue }); } catch {} }
+      })?.waitUntilFinished(-900);
+    } else if (swing) swing.waitUntilFinished(isMelee ? -900 : -300);
+    // Throw Glaive comes back to the thrower
+    if (swing && !isMelee && warglaive) {
+      addEffect(seq, candidates, (e) => e.atLocation(target).stretchTo(source).delay(200))?.waitUntilFinished(-500);
+    }
 
     if (!hit) {
       if (setting("playMisses")) addSound(seq, "miss");
@@ -304,7 +317,10 @@ export async function onAttackRoll(rolls, data) {
   const profile = PROFILES[profileKey] ?? PROFILES.generic;
   const info = classifyAttack(activity);
   const special = namedSpecial(activity.item);
-  if (special?.melee && info.kind === "melee") info.sub = special.melee;
+  if (special?.melee && info.kind === "melee") {
+    info.sub = special.melee;
+    if (special.melee === "warglaive") info.base = "warglaive";
+  }
 
   const seq = newSequence();
   if (info.kind === "spell") {

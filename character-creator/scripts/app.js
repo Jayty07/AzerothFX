@@ -46,6 +46,8 @@ export class CharacterCreator extends ApplicationV2 {
   constructor(options = {}) {
     super(options);
     this.draft = loadDraft() ?? defaultState();
+    // a saved draft may point at a step that no longer exists (e.g. the removed "In practice" section)
+    if (!STEPS.some((st) => st.id === this.draft.step)) this.draft.step = "faction";
     if (options.actor) this.draft.options.mode = options.actor.id;
     this._arenaTimer = null;
     this._bound = false;

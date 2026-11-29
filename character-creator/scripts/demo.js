@@ -7,6 +7,7 @@
  * → the Azeroth FX hit → damage number and the status aura it leaves (Burning, Poisoned...).
  */
 import { CLASSES, ELEMENT_COLORS } from "./data.js";
+import { SCENE } from "./render.js";
 
 /* Status looks follow Azeroth FX's status-aura presets; custom ones are class debuffs/buffs. */
 export const STATUS_LOOK = {
@@ -30,6 +31,7 @@ export const STATUS_LOOK = {
   regen: { name: "Frenzied Regeneration", color: "#9dffb0", style: "glow", self: true },
   metamorphosis: { name: "Metamorphosis", color: "#7dff3a", style: "aura", self: true },
   dreamBreath: { name: "Dream Breath", color: "#6fe36f", style: "glow", self: true },
+  demonSpikes: { name: "Demon Spikes", color: "#7dff3a", style: "outline", self: true },
   renewingMist: { name: "Renewing Mist", color: "#3ff3c0", style: "glow", self: true },
 };
 
@@ -64,6 +66,8 @@ const EXTRAS = {
   "Howling Blast": { status: "frostFever" },
   "Eye Beam": { target: "area", area: "line", size: 60, fromSelf: true, status: "felburn" },
   "Metamorphosis": { status: "metamorphosis" },
+  "Throw Glaive": { status: "felburn" },
+  "Demon Spikes": { status: "demonSpikes" },
   "Fire Breath": { area: "cone", size: 30, fromSelf: true, status: "burning" },
   "Dream Breath": { status: "dreamBreath" },
 };
@@ -74,7 +78,7 @@ const DUAL = { rogue: true, demonHunter: true, monk: true, warrior: ["Fury"], de
 const SHAPE = {
   greataxe: "axe", axe: "axe", warhammer: "hammer", maul: "hammer", mace: "hammer", dagger: "dagger",
   greatsword: "sword", sword: "sword", longsword: "sword", scimitar: "glaive", claw: "claw", bite: "claw",
-  flurry: "fist", unarmed: "fist", bow: "bow", crossbow: "bow", musket: "gun", rifle: "gun",
+  flurry: "fist", unarmed: "fist", bow: "bow", crossbow: "bow", musket: "gun", rifle: "gun", warglaive: "glaive",
 };
 
 const hash = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -90,7 +94,12 @@ export function planFor(classKey, spec, beat) {
   const shape = SHAPE[beat.weapon] ?? (stance === "ranged" ? (beat.style === "gun" ? "gun" : "bow") : "sword");
   const color = ELEMENT_COLORS[beat.element] ?? "#ffd100";
   const area = target === "area" ? { shape: x.area ?? "circle", size: x.size ?? 20, fromSelf: !!x.fromSelf } : null;
-  const range = stance === "melee" ? 5 : beat.style === "gun" ? 120 : beat.weapon === "bow" ? 150 : 120;
+  const range = stance === "melee" ? 5 : beat.weapon === "warglaive" ? 30 : beat.style === "gun" ? 120 : beat.weapon === "bow" ? 150 : 120;
+  const fx = beat.style === "melee" || (beat.style === "ranged" && beat.weapon === "claw") ? "melee"
+    : beat.style === "gun" ? "bullet"
+    : beat.style === "ranged" ? (beat.weapon === "warglaive" ? "glaive" : "arrow")
+    : beat.style === "heal" ? "heal" : beat.style === "buff" ? "buff"
+    : area?.shape === "cone" ? "cone" : area?.shape === "line" ? "line" : area ? "burst" : "orb";
   const verb = stance === "spell" ? "Cast" : "Use";
   let banner;
   if (target === "self") banner = "Targets you";
@@ -103,7 +112,8 @@ export function planFor(classKey, spec, beat) {
   const amount = beat.crit ? n * 2 : n;
   const status = x.status ? { key: x.status, ...STATUS_LOOK[x.status] } : null;
   return {
-    label: beat.label, target, stance, dual, color, area, range, banner,
+    label: beat.label, target, stance, dual, color, area, range, banner, fx,
+    warglaive: beat.weapon === "warglaive",
     weapons: stance === "spell" ? [] : dual ? [{ shape, hand: "main" }, { shape, hand: "off" }] : [{ shape, hand: "main" }],
     question: target === "self" ? `${verb} ${beat.label.replace(/ \(.*\)$/, "")} on yourself?` : `${verb} ${beat.label.replace(/ \(.*\)$/, "")}?`,
     yes: verb,
@@ -139,34 +149,67 @@ export function weaponSvg(shape) {
 /* --------------------------- the in-window director --------------------------- */
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const ORIGIN = { x: 130, y: 120 };     // champion center
-const TARGET = { x: 478, y: 128 };     // dummy center
+const NS = "http://www.w3.org/2000/svg";
+const { hero: HOME, dummy: DUMMY, meleeSpot: SPOT, token: R } = SCENE;
+const deg = (rad) => (rad * 180) / Math.PI;
+const tr = (p) => `translate(${p.x}px, ${p.y}px)`;
 
-/** Runs the class demo in the creator's arena. One instance per render. */
+function svgEl(tag, attrs = {}, html = "") {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (html) el.innerHTML = html;
+  return el;
+}
+
+/** Runs the class demo on the overhead battle map. One instance per render. */
 export class ArenaDirector {
   constructor(root, plans, { onBeat } = {}) {
     this.root = root;
     this.arena = root.querySelector(".acc-arena");
+    this.svg = this.arena?.querySelector("svg");
     this.plans = plans;
     this.onBeat = onBeat;
     this.i = 0;
     this.token = 0;
+    this.pos = { ...HOME };
     this.reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   }
 
   start() { this.loop(this.token); }
   stop() { this.token++; this.reset(); }
   jump(i) { this.token++; this.i = i; this.loop(this.token); }
-
   $(sel) { return this.arena.querySelector(sel); }
+
+  anim(el, frames, opts) {
+    if (!el?.animate) return Promise.resolve();
+    const a = el.animate(frames, { fill: "forwards", easing: "ease-out", ...opts, duration: this.reduced ? 1 : opts.duration });
+    return a.finished.catch(() => {});
+  }
+
+  setHero(p) {
+    this.pos = { ...p };
+    const h = this.$(".ov-hero");
+    h.getAnimations?.().forEach((a) => a.cancel());
+    h.style.transform = tr(p);
+  }
+
+  async walk(to, ms = 520) {
+    const h = this.$(".ov-hero");
+    const from = { ...this.pos };
+    await this.anim(h, [{ transform: tr(from) }, { transform: tr(to) }], { duration: ms, easing: "ease-in-out" });
+    this.setHero(to);
+  }
 
   reset() {
     const a = this.arena;
     if (!a) return;
-    a.className = a.className.split(" ").filter((c) => !/^(fx-|st-|ph-)/.test(c)).join(" ");
+    a.className = a.className.split(" ").filter((c) => !/^(st-|ph-)/.test(c)).join(" ");
     a.querySelectorAll(".show, .pressed, .hover, .selected, .locked").forEach((el) => el.classList.remove("show", "pressed", "hover", "selected", "locked"));
+    this.$(".acc-fx")?.replaceChildren();
+    this.svg?.getAnimations?.({ subtree: true }).forEach((x) => x.cancel());
+    this.setHero(HOME);
     const ret = this.$(".acc-reticle");
-    if (ret) { ret.style.transition = "none"; ret.style.transform = `translate(${ORIGIN.x + 40}px, ${ORIGIN.y}px)`; }
+    if (ret) { ret.style.transition = "none"; ret.style.transform = tr({ x: HOME.x + 40, y: HOME.y }); }
   }
 
   async loop(token) {
@@ -179,40 +222,197 @@ export class ArenaDirector {
     }
   }
 
+  /* ---------- geometry for the current beat ---------- */
+  layout(p) {
+    const H = { ...this.pos };
+    const aimAt = DUMMY;
+    const ang = Math.atan2(aimAt.y - H.y, aimAt.x - H.x);
+    const dir = { x: Math.cos(ang), y: Math.sin(ang) };
+    const ft = (n) => n * (SCENE.grid / 5);
+    const area = this.$(".acc-area");
+    area.dataset.shape = p.area?.shape ?? "";
+    area.dataset.self = p.area?.fromSelf ? "1" : "";
+    let center = DUMMY;
+    if (p.area?.shape === "circle" && !p.area.fromSelf) {
+      const c = area.querySelector(".ar-circle");
+      c.setAttribute("cx", DUMMY.x); c.setAttribute("cy", DUMMY.y); c.setAttribute("r", Math.min(ft(p.area.size), 110));
+    } else if (p.area?.shape === "circle") {
+      const c = area.querySelector(".ar-burst");
+      c.setAttribute("cx", H.x); c.setAttribute("cy", H.y); c.setAttribute("r", R + ft(p.area.size));
+      center = { x: H.x + dir.x * 60, y: H.y + dir.y * 60 };
+    } else if (p.area?.shape === "cone") {
+      const L = Math.min(ft(p.area.size), 320), half = Math.atan(0.5);
+      const p1 = { x: H.x + Math.cos(ang - half) * L, y: H.y + Math.sin(ang - half) * L };
+      const p2 = { x: H.x + Math.cos(ang + half) * L, y: H.y + Math.sin(ang + half) * L };
+      area.querySelector(".ar-cone").setAttribute("d", `M${H.x} ${H.y} L${p1.x} ${p1.y} A${L} ${L} 0 0 1 ${p2.x} ${p2.y} Z`);
+      center = { x: H.x + dir.x * L * 0.6, y: H.y + dir.y * L * 0.6 };
+    } else if (p.area?.shape === "line") {
+      const L = Math.min(ft(p.area.size), 520), w = 20, n = { x: -dir.y * w, y: dir.x * w };
+      const e = { x: H.x + dir.x * L, y: H.y + dir.y * L };
+      area.querySelector(".ar-line").setAttribute("d", `M${H.x + n.x} ${H.y + n.y} L${e.x + n.x} ${e.y + n.y} L${e.x - n.x} ${e.y - n.y} L${H.x - n.x} ${H.y - n.y} Z`);
+      center = { x: H.x + dir.x * 200, y: H.y + dir.y * 200 };
+    }
+    const reach = this.$(".ov-reach");
+    const rangePx = R + ft(p.range);
+    reach.setAttribute("cx", H.x); reach.setAttribute("cy", H.y); reach.setAttribute("r", rangePx);
+    reach.dataset.show = rangePx <= 320 ? "1" : "";
+    return { H, ang, dir, center, L: p.area ? Math.min(ft(p.area.size), 520) : 0 };
+  }
+
+  placeStance(p, ang) {
+    const a = deg(ang);
+    const main = this.$(".st-main"), off = this.$(".st-off"), front = this.$(".st-front");
+    main.innerHTML = p.stance === "melee" ? weaponSvg(p.weapons[0].shape) : "";
+    off.innerHTML = p.dual ? weaponSvg(p.weapons[1].shape) : "";
+    front.innerHTML = p.stance === "ranged" ? weaponSvg(p.weapons[0].shape) : "";
+    // same angles as Azeroth Combat on the canvas: main hand +45°, off hand +240°, ranged at the aim
+    main.setAttribute("transform", `rotate(${a + 45}) translate(${R + 6} 0) rotate(90) scale(.62)`);
+    off.setAttribute("transform", `rotate(${a + 240}) translate(${R + 3} 0) rotate(90) scale(.52)`);
+    const shape = p.weapons[0]?.shape;
+    front.setAttribute("transform", shape === "bow" ? `rotate(${a}) translate(${R + 8} 0) scale(.6)` : `rotate(${a}) translate(${R + 4} 0) rotate(90) scale(.6)`);
+  }
+
+  /* ---------- the effects ---------- */
+  async hit(p, g) {
+    const fx = this.$(".acc-fx");
+    const add = (tag, attrs, html) => fx.appendChild(svgEl(tag, attrs, html));
+    const { H, ang, dir } = g;
+    const T = DUMMY;
+    const impact = async (at = T, r = 26) => {
+      const c = add("circle", { r, fill: "url(#ov-glow)", class: "fxm" });
+      this.anim(this.$(".acc-dummy"), [{ transform: "translate(0,0)" }, { transform: `translate(${dir.x * 5}px, ${dir.y * 5}px)` }, { transform: "translate(0,0)" }], { duration: 260 });
+      await this.anim(c, [{ transform: `${tr(at)} scale(.2)`, opacity: 1 }, { transform: `${tr(at)} scale(1.4)`, opacity: 0 }], { duration: 420 });
+    };
+    const travel = (el, from, to, ms, spin = 0) =>
+      this.anim(el, [{ transform: `${tr(from)} rotate(${deg(ang)}deg)`, opacity: 1 }, { transform: `${tr(to)} rotate(${deg(ang) + spin}deg)`, opacity: 1 }], { duration: ms, easing: "linear" });
+    switch (p.fx) {
+      case "melee": {
+        const hero = this.$(".ov-hero");
+        this.anim(hero, [{ transform: tr(H) }, { transform: tr({ x: H.x + dir.x * 12, y: H.y + dir.y * 12 }) }, { transform: tr(H) }], { duration: 320, easing: "ease-in-out" });
+        const arc = (mirror, delay) => {
+          const el = add("path", { d: "M-26 -10 Q0 18 26 -10", class: "fx-slash fxm", "stroke-dasharray": "70", "stroke-dashoffset": "70" });
+          const rot = deg(ang) + 90 + (mirror ? 50 : -50);
+          return this.anim(el, [{ transform: `${tr(T)} rotate(${rot}deg)`, strokeDashoffset: 70, opacity: 1 }, { transform: `${tr(T)} rotate(${rot}deg)`, strokeDashoffset: 0, opacity: 1, offset: 0.6 }, { transform: `${tr(T)} rotate(${rot}deg)`, strokeDashoffset: 0, opacity: 0 }], { duration: 420, delay });
+        };
+        arc(false, 120);
+        if (p.dual || p.warglaive || p.beat.crit) arc(true, 260);
+        await sleep(this.reduced ? 0 : 220);
+        await impact();
+        break;
+      }
+      case "arrow": {
+        const el = add("path", { d: "M-14 0 L10 0 M4 -5 L12 0 L4 5", class: "fx-arrow fxm" });
+        await travel(el, { x: H.x + dir.x * 24, y: H.y + dir.y * 24 }, T, 420);
+        el.remove();
+        await impact();
+        break;
+      }
+      case "bullet": {
+        const m = { x: H.x + dir.x * 26, y: H.y + dir.y * 26 };
+        const flash = add("circle", { r: 9, fill: "url(#ov-glow)", class: "fxm" });
+        this.anim(flash, [{ transform: `${tr(m)} scale(.4)`, opacity: 1 }, { transform: `${tr(m)} scale(1.6)`, opacity: 0 }], { duration: 260 });
+        const len = Math.hypot(T.x - m.x, T.y - m.y);
+        const st = add("line", { x1: m.x, y1: m.y, x2: T.x, y2: T.y, class: "fx-streak", "stroke-dasharray": len, "stroke-dashoffset": len });
+        await this.anim(st, [{ strokeDashoffset: len, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: 0.6 }, { strokeDashoffset: 0, opacity: 0 }], { duration: 260 });
+        await impact();
+        break;
+      }
+      case "glaive": {
+        const el = add("g", { class: "fxm fx-glaive" }, `<g transform="scale(.5)">${weaponSvg("glaive")}</g>`);
+        await travel(el, H, T, 420, 900);
+        impact();
+        await travel(el, T, H, 420, 1800);
+        el.remove();
+        break;
+      }
+      case "orb": {
+        const len = Math.hypot(T.x - H.x, T.y - H.y);
+        const trail = add("line", { x1: H.x, y1: H.y, x2: T.x, y2: T.y, class: "fx-trail", "stroke-dasharray": len, "stroke-dashoffset": len });
+        this.anim(trail, [{ strokeDashoffset: len, opacity: .9 }, { strokeDashoffset: 0, opacity: .6, offset: .85 }, { strokeDashoffset: 0, opacity: 0 }], { duration: 640, easing: "ease-in" });
+        const orb = add("circle", { r: 11, fill: "url(#ov-glow)", class: "fxm" });
+        await this.anim(orb, [{ transform: `${tr(H)} scale(.6)` }, { transform: `${tr(T)} scale(1.15)` }], { duration: 560, easing: "ease-in" });
+        orb.remove();
+        await impact(T, 34);
+        break;
+      }
+      case "burst": {
+        const self = p.area?.fromSelf;
+        const at = self ? H : T;
+        const r = self ? R + p.area.size * 8 : Math.min(p.area.size * 8, 110);
+        const c = add("circle", { r, fill: "url(#ov-glow)", class: "fxm" });
+        if (!self) this.anim(this.$(".acc-dummy"), [{ transform: "translate(0,0)" }, { transform: `translate(${dir.x * 5}px, ${dir.y * 5}px)` }, { transform: "translate(0,0)" }], { duration: 300, delay: 200 });
+        await this.anim(c, [{ transform: `${tr(at)} scale(.1)`, opacity: 1 }, { transform: `${tr(at)} scale(1)`, opacity: .9, offset: .45 }, { transform: `${tr(at)} scale(1.15)`, opacity: 0 }], { duration: 760 });
+        break;
+      }
+      case "cone": {
+        const d = this.$(".ar-cone").getAttribute("d");
+        const el = add("path", { d, class: "fx-cone", style: `transform-origin: ${H.x}px ${H.y}px` });
+        this.anim(this.$(".acc-dummy"), [{ transform: "translate(0,0)" }, { transform: `translate(${dir.x * 5}px, ${dir.y * 5}px)` }, { transform: "translate(0,0)" }], { duration: 300, delay: 250 });
+        await this.anim(el, [{ transform: "scale(.2)", opacity: .95 }, { transform: "scale(1)", opacity: .85, offset: .55 }, { transform: "scale(1.04)", opacity: 0 }], { duration: 760 });
+        break;
+      }
+      case "line": {
+        const e = { x: H.x + dir.x * g.L, y: H.y + dir.y * g.L };
+        const el = add("line", { x1: H.x, y1: H.y, x2: e.x, y2: e.y, class: "fx-beam", "stroke-dasharray": g.L, "stroke-dashoffset": g.L });
+        this.anim(this.$(".acc-dummy"), [{ transform: "translate(0,0)" }, { transform: `translate(${dir.x * 4}px, ${dir.y * 4}px)` }, { transform: "translate(0,0)" }], { duration: 160, iterations: 3, delay: 200 });
+        await this.anim(el, [{ strokeDashoffset: g.L, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: .3 }, { strokeDashoffset: 0, opacity: .6, offset: .5 }, { strokeDashoffset: 0, opacity: 1, offset: .7 }, { strokeDashoffset: 0, opacity: 0 }], { duration: 900 });
+        break;
+      }
+      case "heal": {
+        const ring = add("circle", { r: R + 8, class: "fx-ring fxm" });
+        this.anim(ring, [{ transform: `${tr(H)} scale(.6)`, opacity: 1 }, { transform: `${tr(H)} scale(1.4)`, opacity: 0 }], { duration: 800 });
+        const sparks = [0, 60, 120, 180, 240, 300].map((a2, k) => {
+          const pt = { x: H.x + Math.cos((a2 * Math.PI) / 180) * 14, y: H.y + Math.sin((a2 * Math.PI) / 180) * 14 };
+          const c = add("circle", { r: 3.5, class: "fx-spark fxm" });
+          return this.anim(c, [{ transform: tr(pt), opacity: 0 }, { transform: tr({ x: pt.x, y: pt.y - 8 }), opacity: 1, offset: .25 }, { transform: tr({ x: pt.x, y: pt.y - 34 }), opacity: 0 }], { duration: 900, delay: k * 60 });
+        });
+        await Promise.all(sparks);
+        break;
+      }
+      case "buff": {
+        for (const delay of [0, 220]) {
+          const ring = add("circle", { r: R + 4, class: "fx-ring fxm" });
+          this.anim(ring, [{ transform: `${tr(H)} scale(1)`, opacity: 1 }, { transform: `${tr(H)} scale(2.1)`, opacity: 0 }], { duration: 760, delay });
+        }
+        await sleep(this.reduced ? 0 : 760);
+        break;
+      }
+    }
+    if (p.beat.crit) {
+      const t = add("text", { class: "fx-crit fxm", "text-anchor": "middle" }, "CRITICAL!");
+      this.anim(this.svg.querySelector(".ov-map"), [{ transform: "translate(0,0)" }, { transform: "translate(-4px,2px)" }, { transform: "translate(4px,-2px)" }, { transform: "translate(0,0)" }], { duration: 300 });
+      this.anim(t, [{ transform: `${tr({ x: T.x, y: T.y - 44 })} scale(.4)`, opacity: 0 }, { transform: `${tr({ x: T.x, y: T.y - 44 })} scale(1.2)`, opacity: 1, offset: .25 }, { transform: `${tr({ x: T.x, y: T.y - 50 })} scale(1)`, opacity: 0 }], { duration: 1300 });
+    }
+  }
+
   async play(p, token) {
     const a = this.arena;
     const live = () => token === this.token && a.isConnected;
     const wait = async (ms) => { await sleep(this.reduced ? Math.min(ms, 250) : ms); return live(); };
     this.reset();
-    void a.offsetWidth;
     a.style.setProperty("--fx", p.color);
     a.style.setProperty("--st", p.status?.color ?? p.color);
-    a.dataset.weaponShape = p.weapons[0]?.shape ?? "";
 
-    // fill the overlays for this move
     this.$(".acc-ab-title").textContent = p.label.replace(/ \(.*\)$/, "");
     this.$(".acc-ab-text").textContent = p.banner;
     this.$(".acc-ab-q").textContent = p.question;
     this.$(".acc-ab-yes").textContent = p.yes;
-    this.$(".acc-ab-cancel span").textContent = `Cancel`;
-    this.$(".acc-float").textContent = p.float;
-    this.$(".acc-float").setAttribute("class", `acc-float acc-float-${p.floatKind}`);
-    const pill = this.$(".acc-ab-status");
-    pill.textContent = p.status?.name ?? "";
-    const stEl = a.querySelector(p.status?.self || p.target === "self" ? ".acc-status-self" : ".acc-status-target");
-    a.querySelectorAll(".acc-status").forEach((el) => el.setAttribute("data-style", ""));
-    if (p.status) stEl.setAttribute("data-style", p.status.style);
-    const main = this.$(".st-main"), off = this.$(".st-off"), front = this.$(".st-front");
-    main.innerHTML = p.stance === "melee" ? weaponSvg(p.weapons[0].shape) : "";
-    off.innerHTML = p.dual ? weaponSvg(p.weapons[1].shape) : "";
-    front.innerHTML = p.stance === "ranged" ? weaponSvg(p.weapons[0].shape) : "";
-    front.setAttribute("transform", p.weapons[0]?.shape === "gun" ? "translate(150 104) rotate(90)" : "translate(166 112)");
-    const area = this.$(".acc-area");
-    area.dataset.shape = p.area?.shape ?? "";
-    area.dataset.self = p.area?.fromSelf ? "1" : "";
-
-    // 1. the icon box is pressed (handled by onBeat) and the popup asks
+    this.$(".acc-arena-beat").textContent = p.label;
     const self = p.target === "self";
+    const statusOnSelf = !!(p.status?.self || self);
+    a.querySelectorAll(".acc-status").forEach((el) => el.setAttribute("data-style", ""));
+
+    // melee: step up next to the dummy first
+    if (p.stance === "melee" && p.target === "enemy") {
+      if (!(await wait(150))) return;
+      a.classList.add("ph-adjacent");
+      await this.walk(SPOT);
+      if (!live()) return;
+    }
+    const g = this.layout(p);
+    this.placeStance(p, g.ang);
+
+    // 1. confirm popup (self moves light up your token first)
     if (self) {
       a.classList.add(`st-${p.stance}`);
       this.$(".acc-self-ring").classList.add("show");
@@ -225,55 +425,70 @@ export class ArenaDirector {
     this.$(".acc-ab-popup").classList.remove("show");
 
     if (!self) {
-      // 2. ready stance + banner + reticle
+      // 2. ready stance, banner, reach ring, reticle
       a.classList.add(`st-${p.stance}`);
       this.$(".acc-ab-banner").classList.add("show");
-      if (p.stance !== "melee" && !p.area?.fromSelf) this.$(".acc-range").classList.add("show");
+      if (this.$(".ov-reach").dataset.show && !p.area?.fromSelf) this.$(".ov-reach").classList.add("show");
       const ret = this.$(".acc-reticle");
+      ret.style.transition = "none";
+      ret.style.transform = tr({ x: g.H.x + g.dir.x * 44, y: g.H.y + g.dir.y * 44 });
       ret.classList.add("show");
       if (!(await wait(350))) return;
-      const dest = p.area?.fromSelf ? { x: ORIGIN.x + 150, y: TARGET.y } : TARGET;
+      const dest = p.target === "area" ? g.center : DUMMY;
       ret.style.transition = "transform .75s cubic-bezier(.45,.05,.3,1)";
-      ret.style.transform = `translate(${dest.x}px, ${dest.y}px)`;
-      if (p.area) area.classList.add("show");
+      ret.style.transform = tr(dest);
+      if (p.area) this.$(".acc-area").classList.add("show");
       if (!(await wait(800))) return;
-      // 3. hover glow, then click to select / lock
+      // 3. hover glow, click to select or lock the area
       if (p.target === "enemy") this.$(".acc-dummy").classList.add("hover");
       if (!(await wait(380))) return;
       ret.classList.add("pressed");
       if (p.target === "enemy") this.$(".acc-target-ring").classList.add("selected");
-      else area.classList.add("locked");
+      else this.$(".acc-area").classList.add("locked");
       if (!(await wait(420))) return;
       ret.classList.remove("show");
+      // 4. Confirm
       this.$(".acc-ab-confirm").classList.add("show");
       if (!(await wait(650))) return;
       this.$(".acc-ab-go").classList.add("pressed");
       if (!(await wait(240))) return;
       this.$(".acc-ab-confirm").classList.remove("show");
       this.$(".acc-ab-banner").classList.remove("show");
-      this.$(".acc-range").classList.remove("show");
+      this.$(".ov-reach").classList.remove("show");
       this.$(".acc-dummy").classList.remove("hover");
     }
 
-    // 4. the hit
+    // 5. the hit
     a.classList.remove("st-melee", "st-ranged", "st-spell");
     this.$(".acc-self-ring").classList.remove("show");
-    area.classList.remove("show");
-    const style = p.beat.style === "ranged" && p.beat.weapon === "claw" ? "melee" : p.beat.style;
-    a.classList.add(`fx-${style}`);
-    if (p.beat.crit) a.classList.add("fx-crit-on");
-    this.$(".acc-arena-beat").textContent = p.label;
     a.classList.add("ph-caption");
-    if (!(await wait(style === "melee" ? 650 : 1000))) return;
+    await this.hit(p, g);
+    this.$(".acc-area").classList.remove("show", "locked");
+    if (!live()) return;
 
-    // 5. the number and the status aura it leaves
-    const float = this.$(".acc-float");
-    float.setAttribute("x", self ? ORIGIN.x : TARGET.x);
-    float.setAttribute("y", self ? 42 : 70);
-    float.classList.add("show");
-    if (p.status) { stEl.classList.add("show"); pill.classList.add("show"); pill.dataset.side = p.status.self || self ? "self" : "target"; }
-    if (!(await wait(p.status ? 2100 : 1400))) return;
+    // 6. the number and the status it leaves
+    const at = self ? this.pos : DUMMY;
+    const fl = this.$(".acc-fx").appendChild(svgEl("text", { class: `acc-float acc-float-${p.floatKind}`, "text-anchor": "middle" }, p.float.replace(/[<&]/g, "")));
+    this.anim(fl, [{ transform: `${tr({ x: at.x, y: at.y - 26 })} scale(.7)`, opacity: 0 }, { transform: `${tr({ x: at.x, y: at.y - 32 })} scale(1.15)`, opacity: 1, offset: .15 }, { transform: `${tr({ x: at.x, y: at.y - 34 })} scale(1)`, opacity: 1, offset: .8 }, { transform: `${tr({ x: at.x, y: at.y - 52 })} scale(1)`, opacity: 0 }], { duration: 1600 });
+    if (p.status) {
+      const host = a.querySelector(statusOnSelf ? ".ov-hero" : ".ov-dummy");
+      const ring = host.querySelector(".acc-status");
+      ring.setAttribute("data-style", p.status.style);
+      ring.classList.add("show");
+      const icon = host.querySelector(".ov-status-icon");
+      icon.querySelector("text").textContent = p.status.name[0];
+      icon.classList.add("show");
+      const pill = this.$(".acc-ab-status");
+      const sp = statusOnSelf ? this.pos : DUMMY;
+      pill.textContent = p.status.name;
+      pill.style.left = `${(sp.x / SCENE.w) * 100}%`;
+      pill.style.top = `${((sp.y - 78) / SCENE.h) * 100}%`;
+      pill.classList.add("show");
+    }
+    if (!(await wait(p.status ? 1900 : 1200))) return;
     this.$(".acc-target-ring").classList.remove("selected");
+    if (this.pos.x !== HOME.x || this.pos.y !== HOME.y) { await this.walk(HOME, 480); a.classList.remove("ph-adjacent"); }
+    await wait(250);
   }
 }
 
