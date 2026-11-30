@@ -109,12 +109,17 @@ export function renderAbilities(state, ctx) {
     editor += `${ab.method === "roll" ? `<div class="acc-rolled">${pool.map((v, i) => `<span class="acc-die">${v}</span>`).join("")}<button type="button" class="acc-btn acc-btn-small" data-action="ability" data-op="roll"><i class="fa-solid fa-dice"></i> ${pool.length ? "Roll again" : "Roll"}</button></div>` : ""}
       ${pool.length ? `<div class="acc-ab-grid">${ABILITY_KEYS.map((k) => {
         const cur = ab.method === "roll" ? ab.rollAssign?.[k] : ab.standard?.[k];
-        const opts = pool.map((v, i) => { const val = ab.method === "roll" ? i : v; return `<option value="${val}" ${String(cur) === String(val) ? "selected" : ""}>${v}</option>`; }).join("");
+        const assigned = ab.method === "roll" ? ab.rollAssign ?? {} : ab.standard ?? {};
+        const opts = pool.map((v, i) => {
+          const val = ab.method === "roll" ? i : v;
+          const other = ABILITY_KEYS.find((o) => o !== k && assigned[o] !== "" && assigned[o] != null && String(assigned[o]) === String(val));
+          return `<option value="${val}" ${String(cur) === String(val) ? "selected" : ""}>${v}${other ? ` (${ABILITY_LABEL[other].slice(0, 3).toUpperCase()}, swap)` : ""}</option>`;
+        }).join("");
         return `<div class="acc-ab"><div class="acc-ab-name">${ABILITY_LABEL[k]}</div>
           <select name="build.abilities.${ab.method === "roll" ? "rollAssign" : "standard"}.${k}"><option value="">—</option>${opts}</select>
           <div class="acc-ab-mod">${scores[k] ? sign(mod(scores[k])) : "—"}</div></div>`;
       }).join("")}</div>` : ""}
-      ${dupe ? `<p class="acc-warn"><i class="fa-solid fa-circle-exclamation"></i> Each number can be used once.</p>` : ""}`;
+      ${dupe ? `<p class="acc-warn"><i class="fa-solid fa-circle-exclamation"></i> Each number can be used once.</p>` : pool.length ? `<p class="acc-note">Each number can be used once. Picking one that's already taken swaps the two.</p>` : ""}`;
   }
   const main = `<h2 class="acc-title">Ability scores</h2>
     <div class="acc-chips">${tabs}</div>
