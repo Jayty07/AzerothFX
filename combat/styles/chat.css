@@ -17,6 +17,44 @@ body.azc-wow-chat .chat-log {
   scrollbar-color: var(--azc-gold-dim) #0b0907;
 }
 
+/*
+ * dnd5e (and Foundry's light theme) color chat text through these variables, set on the message itself,
+ * so a dark frame would otherwise get dark text. Re-point them at light, WoW-gold tones inside messages.
+ */
+body.azc-wow-chat .chat-message,
+body.azc-wow-chat .chat-log .message,
+body.azc-wow-chat .chat-popout .message {
+  --color-text-primary: var(--azc-ink);
+  --color-text-secondary: #cdbd96;
+  --color-text-tertiary: #a99b7c;
+  --color-text-emphatic: #ffffff;
+  --color-text-subtle: #a99b7c;
+  --color-text-dark-primary: var(--azc-ink);
+  --color-text-dark-secondary: #cdbd96;
+  --color-text-dark-5: #cdbd96;
+  --color-text-dark-6: #a99b7c;
+  --color-text-dark-inactive: #8a7d63;
+  --color-text-dark-header: var(--azc-gold);
+  --color-text-light-highlight: var(--azc-gold);
+  --color-text-hyperlink: var(--azc-gold);
+  --color-shadow-primary: rgba(255, 209, 0, 0.6);
+  --dnd5e-color-black: var(--azc-ink);
+  --dnd5e-color-dark-gray: #cdbd96;
+  --dnd5e-color-blue-gray-3: rgba(255, 209, 0, 0.25);
+  --dnd5e-chat-background: linear-gradient(180deg, rgba(34, 28, 21, 0.97), rgba(16, 13, 10, 0.97));
+  --dnd5e-chat-description-background: rgba(0, 0, 0, 0.3);
+  --dnd5e-background-card: rgba(0, 0, 0, 0.35);
+  --dnd5e-background-alt-1: #1a1510;
+  --dnd5e-border-gold: 1px solid var(--azc-gold-dim);
+  --dnd5e-border-dotted: 1px dotted rgba(255, 209, 0, 0.25);
+  --dnd5e-chat-button-background: linear-gradient(180deg, #8b1a10, #4a0d07);
+  --dnd5e-chat-button-border: 1px solid var(--azc-gold-2);
+  --button-text-color: var(--azc-gold);
+  --button-border-color: var(--azc-gold-2);
+  --button-hover-text-color: #fff2a8;
+  --input-text-color: var(--azc-ink);
+}
+
 /* each message: a stone frame with gold trim */
 body.azc-wow-chat .chat-message {
   position: relative;
@@ -44,8 +82,30 @@ body.azc-wow-chat .chat-message .message-sender {
   color: var(--azc-name, var(--azc-gold));
   text-shadow: 0 1px 2px #000;
 }
-body.azc-wow-chat .chat-message .message-sender::before { content: "["; color: var(--azc-name, var(--azc-gold)); opacity: 0.75; }
-body.azc-wow-chat .chat-message .message-sender::after { content: "]"; color: var(--azc-name, var(--azc-gold)); opacity: 0.75; }
+body.azc-wow-chat .chat-message .message-sender::before,
+body.azc-wow-chat .chat-message .message-sender .name-stacked .title::before { content: "["; color: var(--azc-name, var(--azc-gold)); opacity: 0.75; }
+body.azc-wow-chat .chat-message .message-sender::after,
+body.azc-wow-chat .chat-message .message-sender .name-stacked .title::after { content: "]"; color: var(--azc-name, var(--azc-gold)); opacity: 0.75; }
+
+/* dnd5e's header (portrait, name, subtitle): brackets go around the name, not the portrait */
+body.azc-wow-chat .chat-message .message-sender:has(.name-stacked)::before,
+body.azc-wow-chat .chat-message .message-sender:has(.name-stacked)::after { content: none; }
+body.azc-wow-chat .chat-message .message-sender:not(:has(.name-stacked)) { gap: 0; }
+body.azc-wow-chat .chat-message .message-sender .name-stacked .title {
+  font-family: var(--azc-title); font-size: 17px; font-weight: normal; font-variant: normal; letter-spacing: 0.02em;
+  color: var(--azc-name, var(--azc-gold)); text-shadow: 0 1px 2px #000;
+}
+body.azc-wow-chat .chat-message .message-sender .name-stacked .subtitle {
+  font-family: var(--azc-body); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #cdbd96;
+}
+body.azc-wow-chat .chat-message .message-sender .avatar img,
+body.azc-wow-chat .chat-message .message-sender .avatar video {
+  border: 1px solid var(--azc-gold-dim) !important; border-radius: 4px; box-shadow: 0 0 0 1px #000, 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+body.azc-wow-chat .chat-message .message-header .flavor-text,
+body.azc-wow-chat .chat-message .flavor-text { color: #e2d3ae; font-style: italic; }
+body.azc-wow-chat .chat-message .message-header { color: #cdbd96; }
+body.azc-wow-chat .chat-message .message-header .whisper-to { color: #ff80ff; }
 body.azc-wow-chat .chat-message .message-metadata,
 body.azc-wow-chat .chat-message .message-timestamp { color: var(--azc-muted); font-size: 11px; }
 body.azc-wow-chat .chat-message .message-content { color: var(--azc-ink); font-size: 13.5px; line-height: 1.45; }

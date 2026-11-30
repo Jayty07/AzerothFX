@@ -2,7 +2,7 @@
   "id": "azeroth-combat",
   "title": "Azeroth Combat: WoW Action Bar, Targeting and Automation",
   "description": "A World of Warcraft-style action bar and spellbook for dnd5e, with standard actions (Dodge, Dash, Disengage...), a confirm popup, ready stances (weapons behind you, bows in front, spell auras), aimed target and area selection with Confirm/Cancel, automatic attack, save, damage and healing resolution, and reaction and opportunity-attack prompts. Built for the Honor's End campaign.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "authors": [
     {
       "name": "Honor's End"
