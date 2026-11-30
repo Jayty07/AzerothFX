@@ -11,9 +11,13 @@ import { castItem } from "./cast.js";
 import { GENERIC_ACTIONS, takeAction, expireGenericEffects } from "./generic.js";
 import { wowConfirm } from "./ui.js";
 import { demo } from "./demo.js";
+import { BuffBar, createLocal, onTurnChange, onWorldTime, onEffectDeleted, onCombatEnd, removeByHand, shownEffects, timeLeft, isDebuff } from "./effects.js";
+import { attackSituation, attackDialog } from "./attack-prompt.js";
+import { applyChatTheme } from "./chat-theme.js";
 
 const setting = (k) => { try { return game.settings.get(MODULE_ID, k); } catch { return undefined; } };
 let bar = null;
+let buffs = null;
 
 /* Extra conditions used by the generic actions (shown on the token HUD too). */
 const EXTRA_STATUSES = [
@@ -35,16 +39,30 @@ Hooks.once("init", () => {
   world("gmAutoSaves", { name: "GM rolls NPC saves without asking", type: Boolean, default: true });
   world("combatLog", { name: "Post a combat log to chat", type: Boolean, default: true });
   world("promptTimeout", { name: "Seconds to wait for a player's decision", type: Number, default: 30, range: { min: 5, max: 120, step: 5 } });
+  world("attackPrompt", {
+    name: "Ask how to roll each attack",
+    hint: "Before an automated attack roll, show a popup to pick Advantage, Normal or Disadvantage and add a modifier (+2, 1d4...). The rules' suggestion (long range, Dodging, Prone, Poisoned, Help...) is pre-selected. When off, the suggestion is used without asking.",
+    type: String, default: "players",
+    choices: { players: "For player characters", all: "For everyone (GM and NPC attacks too)", off: "Off: use the suggestion" },
+  });
+  world("autoEffects", { name: "Apply buffs and debuffs automatically", hint: "After an attack hits, a save fails, or a buff or heal is used, the ability's effects go on the targets and are removed when they run out (turns, rounds, minutes, save ends, or concentration).", type: Boolean, default: true });
+  world("manualRemove", {
+    name: "Who can remove debuffs by hand",
+    hint: "Anyone can cancel their own buffs from the buff bar (right-click). Choose who can also remove debuffs such as Stunned or Hold Person.",
+    type: String, default: "owners", choices: { owners: "The character's owner and the GM", gm: "Only the GM" },
+  });
   world("replaceSheet", { name: "Players open the Spellbook instead of the character sheet", hint: "The full sheet is one click away (the person button on the Spellbook or action bar).", type: Boolean, default: false });
 
   // look and feel
   client("actionBar", { name: "Show the action bar", type: Boolean, default: true, onChange: () => bar?.render() });
   client("barOffset", { name: "Action bar height above the bottom (px)", hint: "Raise it if it covers the hotbar.", type: Number, default: 0, range: { min: 0, max: 300, step: 10 }, onChange: () => bar?.render() });
+  client("buffBar", { name: "Show the buff and debuff bar", hint: "Icons for your character's active effects with time left. Right-click one to remove it.", type: Boolean, default: true, onChange: () => buffs?.render() });
+  client("chatTheme", { name: "World of Warcraft chat theme", hint: "Restyles the chat log and the message box: parchment-dark panels, gold borders, class-colored names, and WoW-style combat messages.", type: Boolean, default: true, onChange: (v) => applyChatTheme(v) });
   client("stance", { name: "Show the ready stance (weapons and auras on your token while aiming)", type: Boolean, default: true });
   world("iconAngle", { name: "Weapon icon angle (degrees)", hint: "Most weapon icons are drawn diagonally, blade up and to the right. Change this if your icons point another way.", type: Number, default: 45, range: { min: -180, max: 180, step: 5 } });
   client("volume", { name: "Interface sound volume", type: Number, default: 0.6, range: { min: 0, max: 1, step: 0.05 } });
   for (const [key, label] of Object.entries(SOUND_KEYS)) {
-    world(`sound-${key}`, { name: `Sound: ${label}`, type: String, default: "", filePicker: "audio" });
+    world(`sound-${key}`, { name: `Sound: ${label}`, hint: "A built-in sound is set by default. Pick another file to replace it, or clear the box for silence.", type: String, default: `modules/${MODULE_ID}/sounds/${key}.ogg`, filePicker: "audio" });
   }
 
   // keybindings: action bar slots (Shift+1 … Shift+=) and the spellbook
@@ -82,6 +100,21 @@ Hooks.once("ready", () => {
   }));
   onRequest("reactionPrompt", handleReactionPrompt);
   onRequest("opportunityPrompt", handleOpportunityPrompt);
+  onRequest("createEffects", async ({ actorUuid, effects }) => {
+    const actor = await fromUuid(actorUuid);
+    return actor ? createLocal(actor, effects) : [];
+  });
+  onRequest("deleteEffect", async ({ uuid }, from) => {
+    const effect = await fromUuid(uuid);
+    const user = game.users.get(from);
+    if (!effect || !user) return false;
+    const actor = effect.parent;
+    // only on behalf of someone who owns the creature (and may remove this kind of effect)
+    if (!actor?.testUserPermission?.(user, "OWNER")) return false;
+    if (isDebuff(effect, actor) && setting("manualRemove") === "gm" && !user.isGM) return false;
+    await effect.delete();
+    return true;
+  });
   onRequest("setStatus", async ({ actorUuid, status, active }) => (await fromUuid(actorUuid))?.toggleStatusEffect(status, { active }));
   onRequest("moveToken", async ({ tokenUuid, x, y }) => (await fromUuid(tokenUuid))?.update({ x, y }, { [`${MODULE_ID}.noOpportunity`]: true }));
 
@@ -95,14 +128,31 @@ Hooks.once("ready", () => {
   Hooks.on("updateToken", onUpdateToken);
 
   Hooks.on("preUpdateCombat", (combat, changes, options) => {
-    if ("turn" in changes || "round" in changes) options[`${MODULE_ID}.prev`] = combat.combatant?.id ?? null;
+    if (!("turn" in changes || "round" in changes)) return;
+    options[`${MODULE_ID}.prev`] = combat.combatant?.id ?? null;
+    options[`${MODULE_ID}.prevTurn`] = combat.started ? { actorUuid: combat.combatant?.actor?.uuid ?? null, round: combat.round, turn: combat.turn } : null;
   });
-  Hooks.on("updateCombat", (combat, changes, options) => {
+  Hooks.on("updateCombat", async (combat, changes, options) => {
+    buffs?.render();
     if (!("turn" in changes || "round" in changes) || !isActiveGM()) return;
-    expireGenericEffects(combat, options?.[`${MODULE_ID}.prev`]);
+    await expireGenericEffects(combat, options?.[`${MODULE_ID}.prev`]);
+    await onTurnChange(combat, options?.[`${MODULE_ID}.prevTurn`]);
   });
+  Hooks.on("updateWorldTime", () => { buffs?.render(); onWorldTime(); });
+  Hooks.on("deleteActiveEffect", (effect) => onEffectDeleted(effect));
+  Hooks.on("deleteCombat", (combat) => onCombatEnd(combat));
 
-  game.modules.get(MODULE_ID).api = { castItem, takeAction, openSpellbook, demo, actions: GENERIC_ACTIONS, bar: () => bar };
+  // buff and debuff bar for the selected character
+  buffs = new BuffBar(() => barActor());
+  const rebuff = foundry.utils.debounce(() => buffs?.render(), 100);
+  for (const h of ["controlToken", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "updateActor", "canvasReady", "updateUser"]) Hooks.on(h, rebuff);
+  applyChatTheme(setting("chatTheme") !== false);
+
+  game.modules.get(MODULE_ID).api = {
+    castItem, takeAction, openSpellbook, demo, actions: GENERIC_ACTIONS, bar: () => bar,
+    effects: { shown: shownEffects, timeLeft, isDebuff, remove: removeByHand, buffBar: () => buffs },
+    attack: { situation: attackSituation, prompt: attackDialog },
+  };
   console.log(`${MODULE_ID} | ready`);
 });
 

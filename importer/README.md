@@ -40,6 +40,26 @@ The importer works out who gets each feature and at what level:
 - **Replacements.** When a feature says "This feature replaces the Lay On Hands feature", you're offered the chance to remove the old feature when the new one arrives.
 - **Specialization guides.** The book's "Level 1. Choose the following cantrips… Level 3. Choose the Circle of the Stars subclass" guidance is saved for the character creator, which uses it to pre-select subclasses and star recommended spells.
 
+## Buffs and debuffs from the text
+
+Spells, features and items get an Active Effect when their text describes one:
+
+- **What it does:**
+  - a bonus or penalty to AC;
+  - a bonus to attack rolls, saving throws (Bless: "adds 1d4") or damage rolls;
+  - speed up, down or to 0;
+  - damage resistances;
+  - conditions (Stunned, Restrained, Poisoned, knocked Prone, Invisible...).
+- **How it ends:**
+  - "until the end of your turn";
+  - "until the start/end of your next turn";
+  - "until the end of its next turn";
+  - "for 1 minute";
+  - "repeat the save at the end of each of its turns" (save ends);
+  - concentration, or the spell's duration.
+
+Each effect is linked to the activity that applies it: a debuff to the save or attack, a buff to the use or heal. Azeroth Combat then puts it on the right creatures and removes it when it ends. A permanent bonus on a passive feature ("While you are wearing armor, you gain a +1 bonus to AC") becomes an always-on effect. Mentions that aren't effects are skipped: immunities, "can't benefit from", "ends early if you have the Incapacitated condition".
+
 ## Pasting whole chapters
 
 You can paste a whole chapter of the D&D Beyond reader at once. The importer:

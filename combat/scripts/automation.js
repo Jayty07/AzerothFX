@@ -9,9 +9,10 @@
 import { MODULE_ID } from "./sounds.js";
 import { request, activeGM, ownerOf } from "./socket.js";
 import { offerReactions } from "./reactions.js";
+import { chooseAttacks, rollAttackWith, choiceNote, helpEffects, attackSituation } from "./attack-prompt.js";
+import { applyActivityEffects } from "./effects.js";
 
 const setting = (k) => { try { return game.settings.get(MODULE_ID, k); } catch { return undefined; } };
-const dodging = (actor) => !!actor?.statuses?.has?.("dodging") || !!actor?.effects?.some?.((e) => !e.disabled && e.getFlag?.(MODULE_ID, "generic") === "dodge");
 const ABILITY = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
 
 export function acOf(actor) {
@@ -70,13 +71,6 @@ export async function rollSaveLocal({ actorUuid, ability, dc, sourceName }, { pr
   return roll ? { total: roll.total, success: roll.total >= dc } : null;
 }
 
-async function rollAttackFor(activity, { disadvantage } = {}) {
-  const config = disadvantage ? { disadvantage: true } : {};
-  const rolls = await activity.rollAttack(config, { configure: false }, {});
-  const roll = Array.isArray(rolls) ? rolls[0] : rolls;
-  return roll ? { total: roll.total, crit: !!roll.isCritical, fumble: !!roll.isFumble } : null;
-}
-
 async function rollDamageFor(activity, { crit } = {}) {
   if (typeof activity.rollDamage !== "function") return [];
   const rolls = await activity.rollDamage({ isCritical: !!crit }, { configure: false }, {});
@@ -96,6 +90,14 @@ export async function resolveActivity(ctx) {
   const targets = (ctx.targets ?? []).filter((t) => t?.actor);
   const log = [];
 
+  // ask how to roll each attack before anything is spent, so Cancel costs nothing
+  let choices = null;
+  const melee = (activity.attack?.type?.value ?? "melee") === "melee";
+  if (activity.type === "attack" && setting("automate") && targets.length) {
+    choices = await chooseAttacks({ attacker: token, targets, item, melee, longRange: ctx.longRange });
+    if (!choices) return null;
+  }
+
   if (!ctx.skipUse) {
     const used = await activity.use({ create: { measuredTemplate: false } }, {}, {});
     if (used === undefined || used === false) return null; // cancelled (e.g. the slot dialog)
@@ -103,27 +105,37 @@ export async function resolveActivity(ctx) {
   if (!setting("automate")) return null;
 
   const attacker = token;
+  const outcomes = [];
   switch (activity.type) {
     case "attack": {
       const perTarget = (req?.count ?? 1) > 1 || targets.length > 1;
       let shared = null;
       for (const target of targets) {
         if (perTarget) setOnlyTarget(target);
-        const atk = perTarget || !shared ? await rollAttackFor(activity, { disadvantage: ctx.longRange?.has(target.id) || dodging(target.actor) }) : shared;
+        const choice = choices?.get(target.id) ?? { mode: attackSituation({ attacker, target, melee, longRange: ctx.longRange?.has(target.id) }).mode, bonus: "" };
+        const atk = perTarget || !shared ? await rollAttackWith(activity, choice) : shared;
         shared ??= atk;
         if (!atk) continue;
+        // the Help action is used up by this attack
+        if (choice.mode === "advantage") {
+          const help = helpEffects(token?.actor).map((e) => e.id);
+          if (help.length) await token.actor.deleteEmbeddedDocuments("ActiveEffect", help).catch(() => {});
+        }
         let ac = acOf(target.actor);
         let hit = atk.crit || (!atk.fumble && atk.total >= ac);
         let multiplier = 1;
         const entry = { target: target.name, roll: atk.total, ac, crit: atk.crit, fumble: atk.fumble };
-        if (dodging(target.actor)) entry.note = "Dodging: rolled with disadvantage";
+        const note = choiceNote(choice);
+        if (note) entry.note = note;
 
         if (hit && setting("reactions") && !atk.crit) {
           const r = await offerReactions("hit", { target, attacker, item, attackTotal: atk.total });
-          if (r?.acBonus) { ac += r.acBonus; hit = atk.total >= ac; entry.ac = ac; entry.note = `${r.name ?? "Reaction"}: +${r.acBonus} AC`; }
-          if (r?.halve) { multiplier = 0.5; entry.note = `${r.name ?? "Reaction"}: damage halved`; }
+          const add = (t) => { entry.note = entry.note ? `${entry.note}; ${t}` : t; };
+          if (r?.acBonus) { ac += r.acBonus; hit = atk.total >= ac; entry.ac = ac; add(`${r.name ?? "Reaction"}: +${r.acBonus} AC`); }
+          if (r?.halve) { multiplier = 0.5; add(`${r.name ?? "Reaction"}: damage halved`); }
         }
         entry.hit = hit;
+        outcomes.push({ token: target, outcome: hit ? "hit" : "miss", entry });
         if (hit && setting("autoDamage")) {
           const dmg = await rollDamageFor(activity, { crit: atk.crit });
           entry.damage = Math.floor(sumDamage(dmg) * multiplier);
@@ -147,6 +159,7 @@ export async function resolveActivity(ctx) {
         const success = !!save?.success;
         const multiplier = success ? (onSave === "full" ? 1 : onSave === "half" ? 0.5 : 0) : 1;
         const entry = { target: target.name, save: save?.total ?? "—", dc, ability: ABILITY[ability] ?? ability, success, hit: !success };
+        outcomes.push({ token: target, outcome: success ? "saved" : "failed", entry });
         if (dmg.length) {
           entry.damage = Math.floor(sumDamage(dmg) * multiplier);
           entry.types = [...new Set(dmg.map((d) => d.type))];
@@ -162,6 +175,7 @@ export async function resolveActivity(ctx) {
       const dmg = await rollDamageFor(activity);
       for (const target of targets) {
         const entry = { target: target.name, hit: true, damage: sumDamage(dmg), types: [...new Set(dmg.map((d) => d.type))] };
+        outcomes.push({ token: target, outcome: "affected", entry });
         if (setting("autoApply")) await applyDamage(target, dmg, 1);
         if (setting("reactions") && entry.damage > 0) offerReactions("damaged", { target, attacker, item });
         log.push(entry);
@@ -174,12 +188,29 @@ export async function resolveActivity(ctx) {
       for (const target of list) {
         const healing = heal.map((d) => ({ ...d, type: d.type === "temphp" ? "temphp" : "healing" }));
         if (setting("autoApply")) await applyDamage(target, healing, 1);
-        log.push({ target: target.name, heal: sumDamage(healing), temp: healing.some((d) => d.type === "temphp") });
+        const entry = { target: target.name, heal: sumDamage(healing), temp: healing.some((d) => d.type === "temphp") };
+        outcomes.push({ token: target, outcome: "affected", entry });
+        log.push(entry);
       }
+      break;
+    }
+    case "utility": {
+      // buffs and other uses: the effects go on every target (or the user)
+      const list = targets.length ? targets : token ? [token] : [];
+      for (const target of list) outcomes.push({ token: target, outcome: "affected", entry: { target: target.name, used: true } });
       break;
     }
     default:
       return null;
+  }
+
+  // buffs and debuffs from the activity
+  const applied = await applyActivityEffects({ activity, item, token, outcomes });
+  for (const o of outcomes) {
+    const names = applied.get(o.token.id);
+    if (!names?.length) continue;
+    o.entry.effects = names;
+    if (!log.includes(o.entry)) log.push(o.entry);
   }
   if (log.length && setting("combatLog")) await postLog(item, activity, attacker, log);
   return log;
@@ -190,17 +221,19 @@ export async function resolveActivity(ctx) {
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export async function postLog(item, activity, token, log) {
+  const gains = (e) => (e.effects?.length ? ` <span class="azc-log-gains">${e.used ? "" : "and "}gains ${e.effects.map((n) => `<span class="azc-fx-name${n.debuff ? " debuff" : ""}">${esc(n.name ?? n)}</span>`).join(", ")}</span>` : "");
   const lines = log.map((e) => {
-    if (e.heal != null) return `<li class="azc-log-heal"><b>${esc(e.target)}</b> is healed for <span class="azc-num">${e.heal}</span>${e.temp ? " temporary hit points" : ""}.</li>`;
+    if (e.used) return `<li><b>${esc(e.target)}</b>${gains(e)}.</li>`;
+    if (e.heal != null) return `<li class="azc-log-heal"><b>${esc(e.target)}</b> is healed for <span class="azc-num">${e.heal}</span>${e.temp ? " temporary hit points" : ""}${gains(e)}.</li>`;
     if (e.save != null) {
       const res = e.success ? `<span class="azc-ok">saves</span>` : `<span class="azc-bad">fails</span>`;
       const dmg = e.damage != null ? ` and takes <span class="azc-num">${e.damage}</span> ${esc(e.types?.join("/") ?? "")} damage` : "";
-      return `<li><b>${esc(e.target)}</b> ${res} (${esc(e.ability)} ${e.save} vs DC ${e.dc})${dmg}.</li>`;
+      return `<li><b>${esc(e.target)}</b> ${res} (${esc(e.ability)} ${e.save} vs DC ${e.dc})${dmg}${gains(e)}.</li>`;
     }
     const outcome = e.crit ? `<span class="azc-crit">CRITICAL HIT</span>` : e.hit ? `<span class="azc-ok">hits</span>` : e.fumble ? `<span class="azc-bad">fumbles</span>` : `<span class="azc-bad">misses</span>`;
     const vs = e.roll != null ? ` (${e.roll} vs AC ${e.ac})` : "";
     const dmg = e.damage != null ? ` for <span class="azc-num">${e.damage}</span> ${esc(e.types?.join("/") ?? "")} damage` : "";
-    return `<li>${outcome} <b>${esc(e.target)}</b>${vs}${dmg}.${e.note ? ` <i>${esc(e.note)}</i>` : ""}</li>`;
+    return `<li>${outcome} <b>${esc(e.target)}</b>${vs}${dmg}${gains(e)}.${e.note ? ` <i>${esc(e.note)}</i>` : ""}</li>`;
   }).join("");
   const content = `<div class="azc-log"><div class="azc-log-head"><img src="${esc(item.img)}" alt=""><span>${esc(item.name)}</span></div><ul>${lines}</ul></div>`;
   return ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ token: token?.document, actor: item.actor }) });

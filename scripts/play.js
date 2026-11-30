@@ -67,7 +67,48 @@ const tokenFor = (actor) => {
 };
 const targetsOf = () => Array.from(game.user?.targets ?? []);
 
-function newSequence() {
+/** A chainable stand-in: every method call returns itself. Used for effects when Sequencer is off. */
+function noop() {
+  const p = new Proxy(function () {}, { get: (_, prop) => (prop === "then" ? undefined : () => p) });
+  return p;
+}
+
+/**
+ * Sound-only sequence with the same builder calls as Sequencer's. Used when Sequencer isn't
+ * active or the attacker has no token on the scene, so every attack still makes its sounds.
+ * Sounds play in order, a beat apart (swing, then the hit or miss, then any crit sting).
+ */
+class SoundOnlySequence {
+  constructor() { this.sounds = []; }
+  sound() {
+    const s = { file: null, volume: 0.6, delay: 0, local: false };
+    this.sounds.push(s);
+    const api = new Proxy({}, { get: (_, prop) => (prop === "then" ? undefined : (v) => {
+      if (prop === "file") s.file = v;
+      else if (prop === "volume") s.volume = v;
+      else if (prop === "delay") s.delay = v;
+      else if (prop === "forUsers") s.local = true;
+      return api;
+    }) });
+    return api;
+  }
+  effect() { return noop(); }
+  canvasPan() { return noop(); }
+  wait() { return this; }
+  async play(options) {
+    const AH = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
+    if (!AH) return;
+    this.sounds.filter((s) => s.file).forEach((s, i) => {
+      setTimeout(() => {
+        AH.play({ src: s.file, volume: s.volume, autoplay: true, loop: false }, !(s.local || options?.local))?.catch?.(() => {});
+      }, (s.delay ?? 0) + Math.min(i, 4) * 260);
+    });
+  }
+}
+
+const sequencerOn = () => typeof Sequence !== "undefined" && game.modules.get("sequencer")?.active;
+function newSequence(soundOnly = false) {
+  if (soundOnly || !sequencerOn()) return new SoundOnlySequence();
   return new Sequence({ moduleName: MODULE_ID, softFail: true });
 }
 
@@ -299,8 +340,8 @@ export async function onAttackRoll(rolls, data) {
   if (duplicate(`atk:${activity.uuid ?? activity.id}`)) return;
 
   const actor = activity.actor ?? activity.item.actor;
-  const source = tokenFor(actor);
-  if (!source) return;
+  const token = tokenFor(actor);
+  const source = token ?? { x: 0, y: 0 };
   const targets = targetsOf();
   const roll = rolls?.[0];
   const total = roll?.total ?? 0;
@@ -322,7 +363,7 @@ export async function onAttackRoll(rolls, data) {
     if (special.melee === "warglaive") info.base = "warglaive";
   }
 
-  const seq = newSequence();
+  const seq = newSequence(!token);
   if (info.kind === "spell") {
     const school = schoolFor(activity, profileKey);
     debug("spell attack", { item: activity.item.name, profileKey, school, hits });
@@ -342,13 +383,13 @@ export async function onActivityUse(activity) {
   if (duplicate(`use:${activity.uuid ?? activity.id}`)) return;
 
   const actor = activity.actor ?? activity.item.actor;
-  const source = tokenFor(actor);
-  if (!source) return;
+  const token = tokenFor(actor);
+  const source = token ?? { x: 0, y: 0 };
   const targets = targetsOf();
   const profileKey = detectProfile(actor);
   const profile = PROFILES[profileKey] ?? PROFILES.generic;
   const special = namedSpecial(activity.item);
-  const seq = newSequence();
+  const seq = newSequence(!token);
 
   if (special?.aura) {
     auraSequence(seq, { source, aura: special.aura });
@@ -362,10 +403,10 @@ export async function onActivityUse(activity) {
     const mode = activity.type === "save" ? "burst" : "projectile";
     debug(activity.type, { item: activity.item.name, profileKey, school, mode });
     spellSequence(seq, { source, targets, school, mode });
-  } else if (activity.item.type === "spell" && setting("castCircles")) {
-    // utility spells: just the cast circle and school sound
+  } else if (activity.item.type === "spell") {
+    // utility spells: the cast circle (if on) and the school sound
     const school = schoolFor(activity, profileKey);
-    castCircle(seq, source, school);
+    if (setting("castCircles")) castCircle(seq, source, school);
     addSound(seq, `school.${school}`);
   } else {
     return;

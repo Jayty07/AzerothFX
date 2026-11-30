@@ -3,6 +3,8 @@
  * Written so Azeroth Combat can aim and resolve everything it creates: attacks, saves,
  * damage, healing, areas, ranges, reactions with their trigger, recharge and uses.
  */
+import { attachEffect } from "./effects.js";
+
 const id = () => (globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 18).padEnd(16, "0")).slice(0, 16);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -300,11 +302,12 @@ export function buildJournal(e) {
 
 /** The document data and its Foundry document type for any parsed entry. */
 export function build(e, opts = {}) {
+  const fx = (doc) => (opts.effects === false ? doc : attachEffect(doc, e.data?.description ?? "", { spellDuration: e.kind === "spell" ? e.data?.duration : null }));
   switch (e.kind) {
-    case "spell": return { documentName: "Item", data: buildSpell(e, opts) };
-    case "item": return { documentName: "Item", data: buildItem(e, opts) };
+    case "spell": return { documentName: "Item", data: fx(buildSpell(e, opts)) };
+    case "item": return { documentName: "Item", data: fx(buildItem(e, opts)) };
     case "feat":
-    case "feature": return { documentName: "Item", data: buildFeature(e, opts) };
+    case "feature": return { documentName: "Item", data: fx(buildFeature(e, opts)) };
     case "creature": return { documentName: "Actor", data: buildCreature(e, opts) };
     case "journal": return { documentName: "JournalEntry", data: buildJournal(e) };
     case "subclass": return { documentName: "Item", data: buildSubclass(e, opts).data };
