@@ -113,6 +113,12 @@ export class CharacterCreator extends ApplicationV2 {
       if (typeof node[path[i]] !== "object") node[path[i]] = {};
       node = node[path[i]];
     }
+    // standard array and rolled scores: each number once. Picking one another ability has swaps the two.
+    if (/^build\.abilities\.(standard|rollAssign)\.\w+$/.test(name) && value !== "") {
+      const key = path.at(-1);
+      const holder = Object.keys(node).find((k) => k !== key && String(node[k]) === String(value));
+      if (holder) node[holder] = node[key] ?? "";
+    }
     node[path.at(-1)] = value;
     saveDraft(this.draft);
     // changing the species option can change faction warnings; re-render on change only
