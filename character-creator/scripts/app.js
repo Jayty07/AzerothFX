@@ -1,9 +1,11 @@
 /**
  * Azeroth Character Creator — the Foundry window (ApplicationV2).
  */
-import { STEPS, CLASSES } from "./data.js";
+import { STEPS, CLASSES, originBackground } from "./data.js";
 import { ArenaDirector, plansFor, playOnBattlefield } from "./demo.js";
 import { loadArt } from "./art.js";
+import { music } from "./music.js";
+import { renderSplash, hasProgress } from "./splash.js";
 import { prepareBuild, buildCharacter } from "./setup.js";
 import { defaultBuild } from "./build-steps.js";
 import { finalScores, suggestStandard, POINT_COST, pointsSpent, spellDetail } from "./rules.js";
@@ -29,6 +31,34 @@ function saveDraft(state) {
   }
 }
 
+/** Match an Origin feat name ("Magic Initiate (Druid)") to a feat item in the rules. */
+function matchFeat(name, featOpts = []) {
+  const n = String(name ?? "").toLowerCase();
+  if (!n) return "";
+  const base = n.replace(/\s*\(.*\)$/, "");
+  return (featOpts.find((f) => f.name.toLowerCase() === n) ?? featOpts.find((f) => f.name.toLowerCase() === base) ?? featOpts.find((f) => f.name.toLowerCase().startsWith(base)))?.uuid ?? "";
+}
+
+/** Fill the custom background from the chosen origin (its own background). */
+export function applyOriginBackground(draft, featOpts = []) {
+  const origin = selectedOrigin(draft);
+  const ob = originBackground(origin);
+  if (!ob) return false;
+  draft.build.backgroundUuid = "custom";
+  draft.build.customBg = {
+    name: ob.name, description: ob.description, mode: "2-1",
+    abilities: [...ob.abilities], skills: [...ob.skills], tool: ob.tool,
+    featUuid: matchFeat(ob.feat, featOpts), featName: ob.feat, gold: ob.gold, gear: ob.gear,
+    fromOrigin: ob.originId, suggested: [...ob.abilities], edited: false,
+  };
+  return true;
+}
+
+/** The origin's background follows the origin until the player picks another background or edits it. */
+function followsOrigin(build) {
+  return !build.backgroundUuid || (build.backgroundUuid === "custom" && build.customBg?.fromOrigin && !build.customBg?.edited);
+}
+
 export class CharacterCreator extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "azeroth-character-creator",
@@ -46,6 +76,15 @@ export class CharacterCreator extends ApplicationV2 {
       ability: CharacterCreator.onAbility,
       spell: CharacterCreator.onSpell,
       spellView: CharacterCreator.onSpellView,
+      originBg: CharacterCreator.onOriginBg,
+      splash: CharacterCreator.onSplash,
+      splashNew: CharacterCreator.onSplashNew,
+      splashContinue: CharacterCreator.onSplashContinue,
+      splashOptions: CharacterCreator.onSplashOptions,
+      splashCredits: CharacterCreator.onSplashCredits,
+      splashQuit: CharacterCreator.onSplashQuit,
+      musicToggle: CharacterCreator.onMusicToggle,
+      customBg: CharacterCreator.onCustomBg,
       spellRec: CharacterCreator.onSpellRec,
       spellClear: CharacterCreator.onSpellClear,
       reset: CharacterCreator.onReset,
@@ -62,19 +101,41 @@ export class CharacterCreator extends ApplicationV2 {
     if (options.actor) this.draft.options.mode = options.actor.id;
     this._arenaTimer = null;
     this._bound = false;
+    let splash = true;
+    try { splash = game.settings.get("azeroth-character-creator", "showSplash") !== false; } catch { /* default on */ }
+    this._splash = splash && !options.actor && !options.skipSplash;
+    this._credits = false;
   }
 
   /* ------------------------------ rendering ------------------------------ */
 
   async _renderHTML() {
+    if (this._splash) {
+      const get = (k) => { try { return game.settings.get("azeroth-character-creator", k); } catch { return undefined; } };
+      return renderSplash(this.draft, {
+        splashArt: String(get("splashArt") ?? "").trim() || null,
+        version: game.modules.get("azeroth-character-creator")?.version ?? "",
+        realm: game.world?.title || "Honor's End",
+        musicOn: get("musicEnabled") !== false,
+        isGM: !!game.user?.isGM,
+        credits: this._credits,
+      });
+    }
     const owned = game.actors.filter((a) => a.type === "character" && a.isOwner).map((a) => ({ id: a.id, name: a.name }));
     const afx = !!game.modules.get("azeroth-fx")?.active && typeof game.modules.get("azeroth-fx")?.api?.showcase === "function";
     let art = null;
     try { art = await loadArt(); } catch (e) { console.warn("azeroth-character-creator | couldn't load art", e); }
+    if (this.draft.origin && !this.draft.build?.backgroundUuid) applyOriginBackground(this.draft);
     let build = {};
     try { build = await prepareBuild(this.draft); } catch (e) { console.warn("azeroth-character-creator | builder", e); }
     if (this.draft.step === "spells" && this.draft.build?.viewSpell) {
       try { build.spellDetail = await spellDetail(this.draft.build.viewSpell); } catch (e) { console.warn("azeroth-character-creator | spell details", e); }
+    }
+    // link the origin's feat once the rules are loaded
+    const cb = this.draft.build?.customBg;
+    if (cb?.fromOrigin && !cb.featUuid && cb.featName && build.featOpts?.length) {
+      cb.featUuid = matchFeat(cb.featName, build.featOpts);
+      if (cb.featUuid) saveDraft(this.draft);
     }
     this._build = build;
     if (this.draft.step === "equipment") this.draft.build.equipmentChosen = true;
@@ -94,6 +155,9 @@ export class CharacterCreator extends ApplicationV2 {
       this.element.addEventListener("change", handler);
       this._bound = true;
     }
+    this.element.classList.toggle("acc-on-splash", !!this._splash);
+    music.play(this._splash ? "menu" : this.draft.faction ?? "menu");
+    if (this._splash) return;
     this._startArena();
     // back to the top only when the step changes (not when picking a spell, say)
     if (this._shownStep !== this.draft.step) this.element.querySelector(".acc-main")?.scrollTo?.(0, 0);
@@ -102,6 +166,7 @@ export class CharacterCreator extends ApplicationV2 {
 
   _onClose(options) {
     this._stopArena();
+    music.stop();
     super._onClose?.(options);
   }
 
@@ -119,6 +184,7 @@ export class CharacterCreator extends ApplicationV2 {
       if (typeof node[path[i]] !== "object") node[path[i]] = {};
       node = node[path[i]];
     }
+    if (name.startsWith("build.customBg.") && this.draft.build?.customBg) this.draft.build.customBg.edited = true;
     // standard array and rolled scores: each number once. Picking one another ability has swaps the two.
     if (/^build\.abilities\.(standard|rollAssign)\.\w+$/.test(name) && value !== "") {
       const key = path.at(-1);
@@ -194,6 +260,60 @@ export class CharacterCreator extends ApplicationV2 {
     if (field === "species") { this.draft.speciesOption = ""; this.draft.build.speciesUuid = ""; }
     if (field === "classKey") Object.assign(this.draft.build, { classUuid: "", subclassUuid: "", spells: [] });
     if (field === "classKey") this.draft.spec = CLASSES[value]?.specs?.[0] ?? null;
+    if (field === "origin" && followsOrigin(this.draft.build)) applyOriginBackground(this.draft, this._build?.featOpts);
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  /** "Background from your origin" tile, and "Reset to my origin". */
+  static onOriginBg() {
+    applyOriginBackground(this.draft, this._build?.featOpts);
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  /* ------------------------------ splash screen ------------------------------ */
+
+  static onSplash() { this._splash = true; this._credits = false; this.render(); }
+
+  static async onSplashNew() {
+    if (hasProgress(this.draft)) {
+      const ok = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "Create a new character?" },
+        content: "<p>Start over with a new character? Your current draft will be cleared.</p>",
+      });
+      if (!ok) return;
+      this.draft = defaultState();
+      this.draft.build = foundry.utils.mergeObject(defaultBuild(), this.draft.build ?? {}, { inplace: false });
+    }
+    this.draft.step = "faction";
+    saveDraft(this.draft);
+    this._splash = false;
+    this.render();
+  }
+
+  static onSplashContinue() { this._splash = false; this.render(); }
+
+  static onSplashOptions() {
+    const SC = foundry.applications?.settings?.SettingsConfig;
+    try { (SC ? new SC() : game.settings.sheet).render(true); } catch { game.settings.sheet?.render(true); }
+  }
+
+  static onSplashCredits() { this._credits = !this._credits; this.render(); }
+
+  static onSplashQuit() { this.close(); }
+
+  static async onMusicToggle() {
+    const on = game.settings.get("azeroth-character-creator", "musicEnabled") !== false;
+    await game.settings.set("azeroth-character-creator", "musicEnabled", !on);
+    if (on) music.stop();
+    this.render();
+  }
+
+  /** A blank custom background. */
+  static onCustomBg() {
+    this.draft.build.backgroundUuid = "custom";
+    this.draft.build.customBg = { ...defaultBuild().customBg };
     saveDraft(this.draft);
     this.render();
   }

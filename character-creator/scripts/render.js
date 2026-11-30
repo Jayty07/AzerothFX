@@ -118,7 +118,7 @@ export function renderApp(state, ctx = {}) {
   return `
   <div class="acc-shell acc-faction-${faction}">
     <nav class="acc-nav">
-      <div class="acc-brand"><i class="fa-solid fa-dragon"></i> Azeroth<br><small>Character Creator</small></div>
+      <button type="button" class="acc-brand" data-action="splash" data-tooltip="Back to the title screen"><i class="fa-solid fa-dragon"></i> Azeroth<br><small>Character Creator</small></button>
       ${nav}
       <div class="acc-progress" title="Questions answered">
         <div class="acc-progress-bar" style="width:${Math.round((answeredCount(state) / questionCount()) * 100)}%"></div>
@@ -404,7 +404,7 @@ function renderOrigin(state) {
   } else if (o) {
     side = `<h3>${esc(o.name)}</h3><p class="acc-origin-region">${esc(o.region)} · ${esc(FACTIONS[o.faction].label)}</p>
       <p>${esc(o.summary)}</p>
-      <p><strong>Suggested background:</strong> ${esc(o.background)}<br><strong>Suggested renown:</strong> ${esc(o.renown)}</p>
+      <p><strong>Background:</strong> ${esc(o.name)}, made from this origin (like ${esc(o.background)}). You can change it in the Background step.<br><strong>Suggested renown:</strong> ${esc(o.renown)}</p>
       <p class="acc-hook"><i class="fa-solid fa-link"></i> ${esc(o.hook)}</p>`;
   }
   side += `<hr><label class="acc-label">Personal tie to the story (optional)</label>

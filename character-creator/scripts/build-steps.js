@@ -3,8 +3,9 @@
  * level & subclass, background, ability scores, spells, equipment.
  * Pure rendering: state + a prepared view model (ctx.build) → HTML.
  */
-import { CLASSES, SPECIES } from "./data.js";
+import { CLASSES, SPECIES, originBackground } from "./data.js";
 import { ABILITY_KEYS, ABILITY_LABEL, STANDARD_ARRAY, POINT_COST, finalScores, pointsSpent, mod, skillList } from "./rules.js";
+import { selectedOrigin } from "./render.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
@@ -65,19 +66,28 @@ export function renderBackground(state, ctx) {
   const vm = ctx.build ?? {};
   const opts = vm.bgOpts ?? [];
   const custom = b.backgroundUuid === "custom";
-  const tiles = opts.map((o) => `
+  const origin = selectedOrigin(state);
+  const ob = originBackground(origin);
+  const fromOrigin = custom && !!b.customBg?.fromOrigin;
+  const originTile = ob ? `
+    <button type="button" class="acc-origin acc-bg acc-bg-origin ${fromOrigin ? "selected" : ""}" data-action="originBg">
+      <span class="acc-origin-name"><i class="fa-solid fa-star"></i> ${esc(ob.name)}</span><span class="acc-origin-meta">From your origin${ob.type ? ` · like ${esc(ob.type)}` : ""}</span>
+    </button>` : "";
+  const tiles = originTile + opts.map((o) => `
     <button type="button" class="acc-origin acc-bg ${o.uuid === vm.bgUuid ? "selected" : ""}" data-action="pick" data-field="build.backgroundUuid" data-value="${esc(o.uuid)}">
       <span class="acc-origin-name">${esc(o.name)}${vm.bgSuggested && o.name.toLowerCase() === vm.bgSuggested.toLowerCase() ? ' <i class="fa-solid fa-star" title="Suggested by your origin"></i>' : ""}</span><span class="acc-origin-meta">${esc(o.source)}</span>
     </button>`).join("") + `
-    <button type="button" class="acc-origin acc-bg acc-bg-custom ${custom ? "selected" : ""}" data-action="pick" data-field="build.backgroundUuid" data-value="custom">
+    <button type="button" class="acc-origin acc-bg acc-bg-custom ${custom && !fromOrigin ? "selected" : ""}" data-action="customBg">
       <span class="acc-origin-name"><i class="fa-solid fa-pen-nib"></i> Custom background</span><span class="acc-origin-meta">Make your own</span>
     </button>`;
   const main = `<h2 class="acc-title">Background</h2>
-    ${vm.bgSuggested ? `<p class="acc-note">Your origin suggests <b>${esc(vm.bgSuggested)}</b> ★.</p>` : ""}
-    ${opts.length ? "" : noRules("backgrounds")}
+    ${ob ? `<p class="acc-note">Your origin comes with its own background, <b>${esc(ob.name)}</b> ★. Use it as it is, change any part of it, or pick another.</p>` : vm.bgSuggested ? `<p class="acc-note">Your origin suggests <b>${esc(vm.bgSuggested)}</b> ★.</p>` : ""}
     <div class="acc-origin-grid">${tiles}</div>
-    ${custom ? customBackgroundForm(b.customBg ?? defaultBuild().customBg, vm) : ""}`;
-  const side = custom
+    ${custom ? customBackgroundForm(b.customBg ?? defaultBuild().customBg, vm) : ""}
+    ${opts.length ? "" : noRules("backgrounds")}`;
+  const side = fromOrigin
+    ? `<h3>${esc(b.customBg?.name || ob?.name || "Your background")}</h3><p>${esc(origin?.summary ?? "")}</p><p>This background is made from your origin. It gives, like the 2024 backgrounds:</p><ul class="acc-list"><li>+2 and +1 among ${(b.customBg?.suggested ?? ob?.abilities ?? []).map((k) => ABILITY_LABEL[k]).join(", ")} (or +1 to all three);</li><li>two skills, a tool and an Origin feat;</li><li>starting gear and ${Number(b.customBg?.gold) || 0} GP.</li></ul><p>Change anything in the form. Once you edit it, it stays yours even if you change origins.</p>`
+    : custom
     ? `<h3>Custom background</h3><p>Like the 2024 backgrounds, yours gives:</p><ul class="acc-list"><li>ability score increases: +2 and +1, or +1 to three abilities;</li><li>two skill proficiencies;</li><li>a tool proficiency;</li><li>an Origin feat;</li><li>starting equipment, or 50 GP to spend.</li></ul><p>When the character is created it becomes a background item on the sheet, and the increases, skills, tool, feat and gold are applied. Check the details with your GM.</p>`
     : `<h3>Background</h3><p>In the 2024 rules your background gives your ability score increases, an Origin feat, skill proficiencies and starting equipment. You choose the details (which abilities get +2 and +1, for example) when the character is created. Nothing fits? Make a custom background.</p>`;
   return { main, side };
@@ -94,6 +104,7 @@ function customBackgroundForm(bg, vm) {
   const dupSk = new Set(sk).size !== sk.length;
   const feats = vm.featOpts ?? [];
   return `<div class="acc-cbg">
+    ${bg.fromOrigin ? `<div class="acc-cbg-origin"><i class="fa-solid fa-star"></i> Made from your origin${bg.edited ? " (edited)" : ""}${bg.suggested?.length ? `. Its abilities: ${bg.suggested.map((k) => ABILITY_LABEL[k]).join(", ")}` : ""}. <button type="button" class="acc-btn acc-btn-small" data-action="originBg"><i class="fa-solid fa-rotate-left"></i> Reset to my origin</button></div>` : ""}
     <label class="acc-label">Name</label>
     <input type="text" name="build.customBg.name" value="${esc(bg.name)}" placeholder="Ex. Orgrimmar Gate Guard, Goblin Smuggler, Theramore Refugee">
     <label class="acc-label">Description</label>
@@ -112,7 +123,7 @@ function customBackgroundForm(bg, vm) {
     <input type="text" name="build.customBg.tool" value="${esc(bg.tool)}" placeholder="Ex. Thieves' Tools, Smith's Tools, a gaming set, a musical instrument">
     <label class="acc-label">Origin feat</label>
     ${feats.length
-      ? `<select name="build.customBg.featUuid"><option value="">— None —</option>${feats.map((f) => `<option value="${esc(f.uuid)}" ${bg.featUuid === f.uuid ? "selected" : ""}>${esc(f.name)} (${esc(f.source)})</option>`).join("")}</select>`
+      ? `<select name="build.customBg.featUuid"><option value="">— None —</option>${feats.map((f) => `<option value="${esc(f.uuid)}" ${bg.featUuid === f.uuid ? "selected" : ""}>${esc(f.name)} (${esc(f.source)})</option>`).join("")}</select>${bg.featName && /\(/.test(bg.featName) ? `<p class="acc-note">Your origin's feat: ${esc(bg.featName)}. Choose the spell list when the feat's window opens.</p>` : ""}`
       : `<input type="text" name="build.customBg.featName" value="${esc(bg.featName)}" placeholder="Ex. Alert, Lucky, Tough"><p class="acc-note">No Origin feats were found in your world or the SRD; the name is written into the background, and you add the feat on the sheet.</p>`}
     <div class="acc-label">Starting equipment</div>
     <div class="acc-cbg-row">

@@ -3,6 +3,7 @@
  */
 import { CharacterCreator, MODULE_ID, onSocket } from "./app.js";
 import { ArtConfig, invalidateArt, loadArt } from "./art.js";
+import { registerMusicSettings, music } from "./music.js";
 
 let instance = null;
 export function openCreator(options = {}) {
@@ -27,6 +28,9 @@ Hooks.once("init", () => {
     name: "Faction, class & species art", label: "Choose faction, class & species art", hint: "Pick an image for each faction, class and species, or see what the art folder matched.",
     icon: "fa-solid fa-image", type: ArtConfig, restricted: true,
   });
+  registerMusicSettings();
+  game.settings.register(MODULE_ID, "showSplash", { name: "Show the title screen", hint: "Open the character creator on a title screen, with Continue and Create New Character.", scope: "client", config: true, type: Boolean, default: true });
+  game.settings.register(MODULE_ID, "splashArt", { name: "Title screen picture", hint: "Your own background picture for the title screen (use art you have the right to use). Leave empty for the built-in night sky.", scope: "world", config: true, type: String, default: "", filePicker: "image", onChange: () => { if (instance?.rendered) instance.render(); } });
   game.settings.register(MODULE_ID, "autoOpen", {
     name: "Open the creator for players without a character",
     hint: "When a player with no assigned character joins, open the Azeroth Character Creator for them.",
@@ -39,7 +43,7 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   game.socket.on(`module.${MODULE_ID}`, onSocket);
-  game.modules.get(MODULE_ID).api = { open: openCreator, CharacterCreator, loadArt, ArtConfig };
+  game.modules.get(MODULE_ID).api = { open: openCreator, CharacterCreator, loadArt, ArtConfig, music };
 
   if (!game.user.isGM && !game.user.character && game.settings.get(MODULE_ID, "autoOpen")) {
     setTimeout(() => openCreator(), 1500);
