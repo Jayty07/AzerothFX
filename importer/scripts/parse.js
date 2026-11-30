@@ -37,6 +37,8 @@ export function normalize(text) {
 const lines = (t) => t.split("\n");
 const nonEmpty = (arr) => arr.filter((l) => l.length);
 const num = (s) => (s == null ? null : Number(String(s).replace(/[,+]/g, "")));
+export const slug = (s) => String(s ?? "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const classKeyOf = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
 const cap = (s) => String(s ?? "").replace(/\b\w/g, (c) => c.toUpperCase());
 
 /* ------------------------------ recognizers ----------------------------- */
@@ -104,9 +106,16 @@ function findStarts(compact, mode) {
   for (let j = 0; j < compact.length; j++) {
     const l = compact[j];
     const sub = SUBCLASS_HEAD.exec(l);
-    if (sub) { ctx = { featureKind: "subclass", label: sub[1].trim(), parent: sub[2].trim() }; continue; }
+    if (sub) {
+      ctx = { featureKind: "subclass", label: sub[1].trim(), parent: sub[2].trim() };
+      if (mode === "auto" || mode === "feature") starts.push({ i: j, j, k: "subclass", ctx, name: ctx.label });
+      continue;
+    }
     const cls = CLASS_HEAD.exec(l);
     if (cls) { ctx = { featureKind: "class", label: cap(cls[1].trim()) }; continue; }
+    // "To play a shaman, choose the Barbarian class from the Player's Handbook."
+    const base = /choose the (\w+) class\b/i.exec(l);
+    if (base && ctx?.featureKind === "class" && !ctx.base) ctx.base = cap(base[1]);
     const lvl = LEVEL_FEATURE.exec(l);
     if (lvl && (mode === "auto" || mode === "feature")) { starts.push({ i: j, j, k: "feature", ctx, level: +lvl[1], name: lvl[2].trim() }); continue; }
     const k = j > 0 ? metaKind(compact, j) : null;
@@ -158,7 +167,7 @@ export function parseText(raw, { mode = "auto", featureKind = "class", requireme
     if (mode === "auto" || mode === "feature") return splitFeatures(all.join("\n")).map((b) => parseFeature(b, { featureKind, requirement }));
     return [];
   }
-  return starts.map((s, n) => {
+  const entries = starts.map((s, n) => {
     const from = idx[s.i];
     const to = n + 1 < starts.length ? idx[starts[n + 1].i] : all.length;
     let chunk = all.slice(from, to);
@@ -172,15 +181,89 @@ export function parseText(raw, { mode = "auto", featureKind = "class", requireme
     if (s.k === "creature") return parseCreature(textChunk);
     if (s.k === "item") return parseItem(textChunk);
     if (s.k === "feat") return parseFeat(textChunk);
+    if (s.k === "subclass") {
+      const body = chunk.slice(1).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      return { kind: "subclass", name: s.name, text: body, warnings: [], data: { parent: s.ctx.parent, identifier: slug(s.name), classIdentifier: slug(s.ctx.parent), description: body, features: [], spellTables: [] } };
+    }
     // features: "Level 3: Name" or a name + "Prerequisite: …"
     const body = chunk.slice(s.prereq ? 2 : 1).join("\n").replace(/\n{3,}/g, "\n\n").trim();
     const c = s.ctx ?? { featureKind, label: requirement };
     const label = mode === "feature" && requirement ? requirement : c.label;
+    const owner = s.prereq || !c.label ? null : c.featureKind === "subclass"
+      ? { kind: "subclass", name: c.label, parent: c.parent, level: s.level ?? null }
+      : { kind: "class", name: c.label, wowClass: classKeyOf(c.label), base: c.base ?? "", level: s.level ?? null };
+    if (owner) owner.replaces = replacedFeature(body);
     return {
       kind: "feature", name: s.name, text: body, warnings: [],
-      data: { featureKind: mode === "feature" ? featureKind : c.featureKind, level: s.level ?? null, requirement: s.prereq ?? [label, s.level].filter(Boolean).join(" "), parent: c.parent ?? "", description: body, mech: mechanics(body) },
+      data: { featureKind: mode === "feature" ? featureKind : c.featureKind, level: s.level ?? null, requirement: s.prereq ?? [label, s.level].filter(Boolean).join(" "), parent: c.parent ?? "", owner, spellTable: spellTable(body), description: body, mech: mechanics(body) },
     };
   });
+  const guides = mode === "auto" ? parseGuides(all) : [];
+  if (guides.length) entries.push({ kind: "guide", name: `Specialization guide (${guides.length} specializations)`, text: "", warnings: [], data: { guides } });
+  return linkSubclasses(entries);
+}
+
+/** "This feature replaces the Paladin's Smite feature of the Paladin class." → "Paladin's Smite" */
+export function replacedFeature(text) {
+  const m = /this feature replaces the ([^.]+?) (?:feature|class feature)\b/i.exec(text);
+  if (!m) return "";
+  return m[1].trim();
+}
+
+/** A "Level | Spells (All) | Spells (Blood) …" table inside a feature: { columns, rows: [{ level, cells: [[names]] }] } */
+export function spellTable(text) {
+  const rows = lines(text).filter((l) => l.includes("\t"));
+  if (rows.length < 2) return null;
+  const head = rows[0].split("\t").map((x) => x.trim());
+  if (!/level/i.test(head[0]) || !head.slice(1).some((h) => /spells/i.test(h))) return null;
+  const body = rows.slice(1).map((r) => r.split("\t").map((x) => x.trim())).filter((r) => /^\d+$/.test(r[0]));
+  if (!body.length) return null;
+  const columns = head.slice(1).map((h) => /\(([^)]+)\)/.exec(h)?.[1] ?? (h.replace(/spells/i, "").trim() || "All"));
+  return { columns, rows: body.map((r) => ({ level: +r[0], cells: r.slice(1).map((c) => c.split(/,\s*/).map((x) => x.replace(/\*$/, "").trim()).filter((x) => x && x !== "—")) })) };
+}
+
+/** Split a list like "A, B, and C" or "A and B". */
+const listOf = (s) => String(s ?? "").split(/,\s*(?:and\s+)?|\s+and\s+/).map((x) => x.replace(/^the\s+/i, "").replace(/\*$/, "").trim()).filter(Boolean);
+
+/**
+ * The book's specialization guides ("Balance Specialization … Level 1. Choose the following cantrips: …
+ * Level 3. Choose the Circle of the Stars subclass."): what to pick for each WoW class and spec.
+ */
+export function parseGuides(all) {
+  const out = [];
+  let cls = null, base = null, cur = null, classSub = "";
+  for (const l of all) {
+    if (!l) continue;
+    const c = CLASS_HEAD.exec(l);
+    if (c) { cls = cap(c[1].trim()); base = null; cur = null; classSub = ""; continue; }
+    const b = /choose the (\w+) class\b/i.exec(l);
+    if (b && cls && !base) base = cap(b[1]);
+    // a subclass the whole WoW class uses ("…the Paladin class … and the Oath of the Ebon Blade subclass", "Your subclass, the Demon Hunter, …")
+    const cs = /class from the player's handbook and the ([^,.]+?) subclass/i.exec(l) ?? /your subclass, the ([^,]+?),/i.exec(l);
+    if (cs && cls && !cur) classSub = cs[1].trim();
+    const spec = /^(.+?) Specialization$/.exec(l);
+    if (spec && cls && isTitle(l)) { cur = { wowClass: classKeyOf(cls), className: cls, base, spec: spec[1].trim(), subclass: classSub, cantrips: [], spells: [], masteries: [], fightingStyle: "", feats: [] }; out.push(cur); continue; }
+    if (SUBCLASS_HEAD.test(l)) { cur = null; continue; }
+    if (!cur) continue;
+    const sub = /choose the ([^.]+?) subclass/i.exec(l); if (sub && (!cur.subclass || cur.subclass === classSub)) cur.subclass = sub[1].trim();
+    const can = /cantrips:\s*([^.]+)\./i.exec(l) ?? /choose ([^.]+?) as your cantrips/i.exec(l); if (can) cur.cantrips.push(...listOf(can[1]));
+    const sp = /(?:prepare the following (?:level 1 )?spells(?: to start)?|following prepared spells|additional prepared spells|for your spellbook):\s*([^.]+)\./i.exec(l); if (sp) cur.spells.push(...listOf(sp[1]));
+    const wm = /choose (?:at least one of |any two of |any one of )?([^.]+?) for your weapon mastery/i.exec(l); if (wm) cur.masteries.push(...listOf(wm[1].replace(/\bor\b/g, ",")));
+    const fs = /choose ([^.]+?) (?:for a|as your|instead of a) fighting style/i.exec(l); if (fs && !cur.fightingStyle) cur.fightingStyle = fs[1].trim();
+    const ft = /^feats\.\s*consider the following feats at higher levels:\s*([^.]+)\./i.exec(l); if (ft) cur.feats.push(...listOf(ft[1]));
+  }
+  return out.filter((g) => g.subclass || g.cantrips.length || g.spells.length || g.masteries.length || g.fightingStyle);
+}
+
+/** Attach each subclass's features (and its spell table) to the subclass entry. */
+function linkSubclasses(entries) {
+  for (const sc of entries.filter((e) => e.kind === "subclass")) {
+    const mine = entries.filter((e) => e.kind === "feature" && e.data.owner?.kind === "subclass" && e.data.owner.name === sc.name);
+    sc.data.features = mine.map((f) => ({ name: f.name, level: f.data.level }));
+    sc.data.spellTables = mine.map((f) => f.data.spellTable).filter(Boolean);
+    if (!mine.length) sc.warnings.push("No features found under this subclass");
+  }
+  return entries;
 }
 
 /* ------------------------------ mechanics ------------------------------ */
@@ -634,7 +717,9 @@ export function summarize(entry) {
     }
     case "item": bits.push(cap(d.category), d.rarity ? cap(d.rarity.replace("veryRare", "very rare")) : "", d.attunement ? "Attunement" : "", d.magicalBonus ? `+${d.magicalBonus}` : "", d.charges ? `${d.charges} charges` : "", ...mechBits(m)); break;
     case "feat": bits.push(`${cap(d.subtype.replace("fightingStyle", "fighting style").replace("epicBoon", "epic boon"))} feat`, d.prereq ? `Prereq: ${d.prereq}` : "", ...mechBits(m)); break;
-    case "feature": bits.push(d.requirement || cap(d.featureKind), ...mechBits(m)); break;
+    case "feature": bits.push(d.requirement || cap(d.featureKind), d.owner?.kind === "class" && d.owner.base ? `on ${d.owner.base}` : "", d.owner?.replaces ? `replaces ${d.owner.replaces}` : "", ...mechBits(m)); break;
+    case "subclass": bits.push(`${d.parent} subclass`, `${d.features.length} features (levels ${[...new Set(d.features.map((f) => f.level))].join(", ")})`, d.spellTables.length ? `spells at levels ${[...new Set(d.spellTables.flatMap((t) => t.rows.map((r) => r.level)))].join(", ")}` : ""); break;
+    case "guide": bits.push([...new Set(d.guides.map((g) => g.className))].join(", "), "subclass and spell picks for the character creator"); break;
     case "journal": bits.push(`${d.parts.filter((p) => p.h).length} headings`, `${d.parts.filter((p) => p.p).length} paragraphs`); break;
   }
   return bits.filter(Boolean).join(" · ");

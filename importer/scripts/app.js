@@ -2,7 +2,7 @@
  * Azeroth Book Importer — the window: paste → preview → import into the world or a compendium.
  */
 import { parseText, summarize } from "./parse.js";
-import { build } from "./build.js";
+import { build, buildSubclass, spellKey } from "./build.js";
 
 export const MODULE_ID = "azeroth-importer";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -15,6 +15,8 @@ const KIND = {
   feat: { label: "Feat", icon: "fa-solid fa-award", folder: "Feats" },
   feature: { label: "Feature", icon: "fa-solid fa-star", folder: "Features" },
   journal: { label: "Lore", icon: "fa-solid fa-book", folder: "Lore" },
+  subclass: { label: "Subclass", icon: "fa-solid fa-sitemap", folder: "Subclasses" },
+  guide: { label: "Guide", icon: "fa-solid fa-signs-post", folder: "" },
 };
 const MODES = [
   ["auto", "Detect automatically"], ["spell", "Spells"], ["creature", "Creatures (stat blocks)"], ["item", "Magic items"],
@@ -115,7 +117,8 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
           ${e.warnings.length ? `<div class="azi-warn"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(e.warnings.join("; "))}</div>` : ""}
         </div>
       </li>`).join("");
-    const counts = Object.entries(this.entries.reduce((m, e) => ((m[e.kind] = (m[e.kind] ?? 0) + 1), m), {})).map(([k, n]) => `${n} ${KIND[k].label.toLowerCase()}${n === 1 ? "" : "s"}`).join(", ");
+    const plural = (w, n) => (n === 1 ? w : w.endsWith("s") ? `${w}es` : `${w}s`);
+    const counts = Object.entries(this.entries.reduce((m, e) => ((m[e.kind] = (m[e.kind] ?? 0) + 1), m), {})).map(([k, n]) => `${n} ${plural(KIND[k].label.toLowerCase(), n)}`).join(", ");
     const results = this.results ? `<div class="azi-results"><h3>Imported</h3><ul>${this.results.map((r) => `<li class="${r.error ? "err" : ""}">${r.error ? `<i class="fa-solid fa-xmark"></i> ${esc(r.name)}: ${esc(r.error)}` : `<i class="fa-solid fa-check"></i> <a data-action="open" data-uuid="${esc(r.uuid)}">${esc(r.name)}</a> <span>${esc(r.how)}</span>`}</li>`).join("")}</ul></div>` : "";
     return `
     <div class="azi-shell">
@@ -215,9 +218,19 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
     const f = this.input;
     const pack = f.dest === "world" ? null : game.packs.get(f.dest);
     const root = {};
-    for (const e of this.entries.filter((x) => x.selected)) {
+    const order = { subclass: 1, guide: 2 };
+    const chosen = this.entries.filter((x) => x.selected).sort((a, b) => (order[a.kind] ?? 0) - (order[b.kind] ?? 0));
+    const made = new Map(); // "kind:name" → uuid, from this run
+    for (const e of chosen) {
       try {
-        const built = build(e, { book: f.book });
+        if (e.kind === "guide") { results.push(await saveGuides(e.data.guides)); continue; }
+        let built = build(e, { book: f.book });
+        if (e.kind === "subclass") {
+          const features = await featureUuids(e, made, pack);
+          const res = buildSubclass(e, { book: f.book, features, spells: await spellResolver(made) });
+          built = { documentName: "Item", data: res.data };
+          if (res.missing.length) e.warnings.push(`Spells not found (import them first): ${res.missing.join(", ")}`);
+        }
         if (!built) continue;
         const { documentName, data } = built;
         if (pack && pack.documentName !== documentName) { results.push({ name: e.name, error: `${pack.title} holds ${pack.documentName}s, not ${documentName}s` }); continue; }
@@ -228,7 +241,11 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
           if (img) data.img = img;
         }
         const res = pack ? await this._toPack(pack, documentName, data, f.dup) : await this._toWorld(documentName, data, e.kind, f, root);
-        if (res) results.push({ name: e.name, uuid: res.doc.uuid, how: res.how });
+        if (res) {
+          made.set(`${e.kind}:${e.name}`, res.doc.uuid);
+          if (e.kind === "spell") made.set(`spell:${spellKey(e.name)}`, res.doc.uuid);
+          results.push({ name: e.name, uuid: res.doc.uuid, how: res.how + (e.kind === "subclass" && e.warnings.length ? ` (${e.warnings.at(-1)})` : "") });
+        }
       } catch (err) {
         console.error(`${MODULE_ID} | ${e.name}`, err);
         results.push({ name: e.name, error: err.message ?? String(err) });
@@ -260,6 +277,52 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
     const doc = await getDocumentClass(documentName).create(data, { pack: pack.collection });
     return { doc, how: "created" };
   }
+}
+
+/** Feature UUIDs for a subclass: imported in this run, or already in the world/compendium with the same owner. */
+async function featureUuids(e, made, pack) {
+  const map = new Map();
+  for (const f of e.data.features) {
+    const here = made.get(`feature:${f.name}`);
+    if (here) { map.set(f.name, here); continue; }
+    if (pack) {
+      const index = await pack.getIndex({ fields: ["type", "flags.azeroth-importer.owner"] });
+      const hit = index.find((x) => x.name === f.name && x.flags?.["azeroth-importer"]?.owner?.name === e.name);
+      if (hit) map.set(f.name, hit.uuid ?? `Compendium.${pack.collection}.Item.${hit._id}`);
+    } else {
+      const hit = game.items.find((x) => x.name === f.name && x.getFlag?.(MODULE_ID, "owner")?.name === e.name);
+      if (hit) map.set(f.name, hit.uuid);
+    }
+  }
+  return map;
+}
+
+/** Find a spell by name: this run's imports, then world items, then any compendium (SRD included). */
+let spellIndex = null;
+async function spellResolver(made) {
+  if (!spellIndex) {
+    spellIndex = new Map();
+    for (const p of game.packs) {
+      if (p.documentName !== "Item") continue;
+      try {
+        const idx = await p.getIndex({ fields: ["type"] });
+        for (const x of idx) if (x.type === "spell" && !spellIndex.has(spellKey(x.name))) spellIndex.set(spellKey(x.name), x.uuid ?? `Compendium.${p.collection}.Item.${x._id}`);
+      } catch { /* skip */ }
+    }
+  }
+  return (name) => {
+    const k = spellKey(name);
+    return made.get(`spell:${k}`) ?? game.items.find((i) => i.type === "spell" && spellKey(i.name) === k)?.uuid ?? spellIndex.get(k) ?? null;
+  };
+}
+
+/** Save the specialization guides for the character creator (world setting, merged by class and spec). */
+async function saveGuides(guides) {
+  if (!game.user.isGM) return { name: "Specialization guide", error: "Only a GM can save the guide" };
+  const current = setting("guides") ?? {};
+  for (const g of guides) current[`${g.wowClass}:${g.spec.toLowerCase()}`] = g;
+  await game.settings.set(MODULE_ID, "guides", current);
+  return { name: `Specialization guide (${guides.length} specializations)`, uuid: "", how: "saved for the character creator" };
 }
 
 /** Update a document in place (keeping its id and links), replacing its activities, items or pages. */

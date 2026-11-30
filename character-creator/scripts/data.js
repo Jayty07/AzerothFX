@@ -87,6 +87,7 @@ export const ELEMENT_COLORS = {
  */
 export const CLASSES = {
   warrior: {
+    base: "Fighter", subLevel: 3,
     label: "Warrior", color: "#C69B6D", pose: "melee", build: "Fighter or Barbarian, with the book's Warrior class skin",
     specs: ["Arms", "Fury", "Protection"], blurb: "Masters of steel and fury who wade into the front line and stay there.",
     beats: [
@@ -96,6 +97,7 @@ export const CLASSES = {
     ],
   },
   paladin: {
+    base: "Paladin", subLevel: 3,
     label: "Paladin", color: "#F48CBA", pose: "melee", build: "Paladin; Oath of the Holy is new in the book",
     specs: ["Holy", "Protection", "Retribution"], blurb: "Holy warriors who carry the Light into battle, healing allies and smiting foes.",
     beats: [
@@ -105,6 +107,7 @@ export const CLASSES = {
     ],
   },
   hunter: {
+    base: "Ranger", subLevel: 3,
     label: "Hunter", color: "#AAD372", pose: "ranged", build: "Ranger",
     specs: ["Beast Mastery", "Marksmanship", "Survival"], blurb: "Expert trackers who strike from range with bow or rifle, a loyal beast at their side.",
     beats: [
@@ -114,6 +117,7 @@ export const CLASSES = {
     ],
   },
   rogue: {
+    base: "Rogue", subLevel: 3,
     label: "Rogue", color: "#FFF468", pose: "melee", build: "Rogue; Swashbuckler (Outlaw), Soulknife (Subtlety)",
     specs: ["Assassination", "Outlaw", "Subtlety"], blurb: "Daggers in the dark: poisons, ambushes and a talent for vanishing.",
     beats: [
@@ -123,6 +127,7 @@ export const CLASSES = {
     ],
   },
   priest: {
+    base: "Cleric", subLevel: 3,
     label: "Priest", color: "#FFFFFF", pose: "caster", build: "Cleric; Discipline Domain or Shadow Domain (new in the book)",
     specs: ["Discipline", "Holy", "Shadow"], blurb: "Healers of the Light, or masters of the Void who wield shadow to the same end.",
     beats: [
@@ -139,6 +144,7 @@ export const CLASSES = {
     },
   },
   shaman: {
+    base: "Barbarian", subLevel: 3,
     label: "Shaman", color: "#0070DD", pose: "caster", build: "Barbarian base with Totems replacing Primal Knowledge; Path of the Elements",
     specs: ["Elemental", "Enhancement", "Restoration"], blurb: "Speakers for the elements, calling lightning, fire, earth and water.",
     beats: [
@@ -148,6 +154,7 @@ export const CLASSES = {
     ],
   },
   mage: {
+    base: "Wizard", subLevel: 3,
     label: "Mage", color: "#3FC7EB", pose: "caster", build: "Wizard",
     specs: ["Arcane", "Fire", "Frost"], blurb: "Scholars of the arcane who bend fire, frost and raw magic to their will.",
     beats: [
@@ -169,6 +176,7 @@ export const CLASSES = {
     },
   },
   warlock: {
+    base: "Warlock", subLevel: 3,
     label: "Warlock", color: "#8788EE", pose: "caster", build: "Warlock",
     specs: ["Affliction", "Demonology", "Destruction"], blurb: "Wielders of shadow and fel who bargain with demons for power.",
     beats: [
@@ -178,6 +186,7 @@ export const CLASSES = {
     ],
   },
   monk: {
+    base: "Monk", subLevel: 3,
     label: "Monk", color: "#00FF98", pose: "melee", build: "Monk; Warrior of Mystic Brews (Brewmaster) in the book",
     specs: ["Brewmaster", "Mistweaver", "Windwalker"], blurb: "Martial artists who channel chi through fists, kicks and healing mists.",
     beats: [
@@ -187,6 +196,7 @@ export const CLASSES = {
     ],
   },
   druid: {
+    base: "Druid", subLevel: 3,
     label: "Druid", color: "#FF7C0A", pose: "caster", build: "Druid",
     specs: ["Balance", "Feral", "Guardian", "Restoration"], blurb: "Shapeshifting guardians of nature who call the moon and the wild.",
     beats: [
@@ -208,6 +218,7 @@ export const CLASSES = {
     },
   },
   deathKnight: {
+    base: "Paladin", subLevel: 1,
     label: "Death Knight", color: "#C41E3A", pose: "melee", hero: true, build: "Paladin; Oath of the Ebon Blade, with Blood, Frost or Unholy runes (hero class: starts at level 3+)",
     specs: ["Blood", "Frost", "Unholy"], blurb: "Fallen champions raised by the Lich King, who broke free and kept the runeblade.",
     beats: [
@@ -217,6 +228,7 @@ export const CLASSES = {
     ],
   },
   demonHunter: {
+    base: "Ranger", subLevel: 1,
     label: "Demon Hunter", color: "#A330C9", pose: "melee", hero: true, build: "Ranger; Demon Hunter subclass (hero class: starts at level 3+)",
     specs: ["Havoc", "Vengeance"], blurb: "Illidari who sacrificed everything, including their sight, to wield fel against the Legion.",
     beats: [
@@ -234,6 +246,7 @@ export const CLASSES = {
     },
   },
   evoker: {
+    base: "Sorcerer", subLevel: 3,
     label: "Evoker", color: "#33937F", pose: "caster", hero: true, requires: "dracthyr", build: "Sorcerer; Draconic Sorcery, dracthyr only (hero class: starts at level 3+)",
     specs: ["Devastation", "Preservation", "Augmentation"], blurb: "Dracthyr who wield the magic of all five dragonflights.",
     beats: [
@@ -475,6 +488,11 @@ export const STEPS = [
   { id: "species", label: "Species", group: "Choose" },
   { id: "class", label: "Class", group: "Choose" },
   { id: "origin", label: "Origin", group: "Choose" },
+  { id: "level", label: "Level & subclass", group: "Build" },
+  { id: "background", label: "Background", group: "Build" },
+  { id: "abilities", label: "Ability scores", group: "Build" },
+  { id: "spells", label: "Spells", group: "Build" },
+  { id: "equipment", label: "Equipment", group: "Build" },
   { id: "identity", label: "Identity", group: "Customize" },
   ...SECTIONS.map((s) => ({ id: s.id, label: s.title, group: "Customize", icon: s.icon })),
   { id: "review", label: "Review & create", group: "Finish" },

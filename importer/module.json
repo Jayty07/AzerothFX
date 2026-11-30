@@ -2,7 +2,7 @@
   "id": "azeroth-importer",
   "title": "Azeroth Book Importer",
   "description": "Paste text from a rulebook you own (the D&D Beyond reader, a PDF) and get working dnd5e spells, creatures (2014 and 2024 stat blocks), magic items, feats, class features and lore journals, with attacks, saves, damage, areas, reactions and uses filled in for Azeroth Combat. Built for the Honor's End campaign.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authors": [
     {
       "name": "Honor's End"

@@ -82,3 +82,27 @@ There are two ways to add it:
 - **One at a time.** Use **Choose class & species art** in the same settings to pick an image for any class or species. A picture chosen there wins over the folder, and the window shows what the folder matched.
 
 Without any art, the creator keeps its crests and initials.
+
+
+## Building the character sheet (no D&D Beyond needed)
+
+After Choose comes a **Build** group, like a D&D Beyond builder:
+
+| Step | What you pick |
+| --- | --- |
+| Level & subclass | Starting level (hero classes start at 3), the Player's Handbook class your WoW class plays as (Paladin for a Death Knight, Barbarian for a Shaman…), and the subclass. Subclasses are pre-selected from the book's specialization guide when you've imported it, and the book's guide is shown (weapon masteries, fighting style, feats to consider). You also see the list of book features you'll get by level |
+| Background | Any background in your world or the dnd5e SRD; your origin's suggestion is starred |
+| Ability scores | Standard array, point buy (27 points), roll (4d6, drop the lowest) or manual, with a "Suggest for my class" button |
+| Spells | Cantrips and spells from your class's list, up to the highest level you can cast. Book spells marked for your class are included (Death Knight spells only for death knights), the book's recommendations for your specialization are starred, and "Use the book's picks" selects them |
+| Equipment | Your class and background's starting equipment, or starting gold |
+
+The species step also lets you pick the rules species item (an imported book species, or the SRD) whose traits are added.
+
+When you press **Create** with "Build the sheet now" ticked:
+
+1. Your ability scores are set.
+2. dnd5e's own level-up windows open in turn for the species, background, class (and each level up to your starting level) and subclass. You make the detailed choices there: hit points, skills, the background's ability increases, feats and ability score improvements.
+3. Your spells are added and prepared, and your starting equipment or gold is added.
+4. WoW class features from the Book Importer arrive at their levels.
+
+Rules come from your world first (anything you imported) and then the dnd5e system's SRD compendiums.
