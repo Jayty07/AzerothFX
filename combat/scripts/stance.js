@@ -82,20 +82,24 @@ export function weaponShape(shape, len, accent = 0xffd100) {
       poly([-0.02, -0.05, 0.3, 0, -0.02, 0.05], metal);
       break;
     case "glaive": {
-      // warglaive: the same outline as the character creator's (a crescent blade held from a wrapped grip
-      // at its middle). That one points up (-y); here it points along +x, so (x, y) → (-y, x) / 110.
-      const fel = 0x5fd629;
-      const m = (x, y) => [-y / 110, x / 110];
-      const bez = (a, b, c, d, n = 14) => Array.from({ length: n + 1 }, (_, i) => {
+      // warglaive (original design), the same outline as the character creator's: a blade at each end tilted
+      // slightly toward the wielder, a guard in the middle, the handle behind it. That drawing's "away" is -y;
+      // here it points along +x, so (x, y) → (-y, x) / 120, centered on the handle.
+      const m = (x, y) => [-y / 120, x / 120];
+      const bez = (a, b, c, d, n = 12) => Array.from({ length: n + 1 }, (_, i) => {
         const t = i / n, u = 1 - t;
         return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
       });
       const shape = (pts, color, lw = 1.2) => poly(pts.flatMap(([x, y]) => m(x, y)), color, lw);
-      shape([[1, -11], [21, -15], [21, -10], [1, -6]], 0x3a3f2c, 1);
-      shape([[1, 6], [21, 10], [21, 15], [1, 11]], 0x3a3f2c, 1);
-      shape([...bez([2, -76], [38, -54], [42, 4], [4, 32]), ...bez([4, 32], [23, 6], [23, -48], [2, -76]).slice(1)], fel);
-      for (const barb of [[[30, -48], [43, -55], [33, -39]], [[33, -18], [46, -16], [33, -8]], [[27, 9], [37, 16], [25, 17]]]) shape(barb, fel, 1);
-      shape([[-3, -13], [3, -13], [3, 13], [-3, 13]], wood, 1);
+      shape([[-10, -3], [10, -3], [10, 4], [-10, 4]], wood, 1);
+      for (const k of [1, -1]) {
+        const blade = [...bez([10, -17], [30, -27], [53, -20], [68, 8]), ...bez([68, 8], [52, -6], [32, -8], [12, -6]).slice(1)];
+        shape(blade.map(([x, y]) => [x * k, y]), metal);
+        shape(bez([12, -18.5], [31, -27.5], [52, -21], [66, 4], 8).flatMap(([x, y], i, a) => (i === a.length - 1 ? [[x * k, y]] : [[x * k, y]])).concat(
+          bez([66, 4], [52, -19], [31, -24.5], [12, -15.5], 8).map(([x, y]) => [x * k, y])), 0x7dff3a, 0.5);
+      }
+      shape([[0, -25], [13, -19], [15, -7], [0, -2], [-15, -7], [-13, -19]], 0x3d4a2e, 1.3);
+      gDisc(g, ...m(0, -13).map((v) => v * L), L * 0.03, 0x7dff3a, 1);
       break;
     }
     case "fist":
