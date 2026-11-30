@@ -27,7 +27,7 @@ export function normalize(text) {
     .replace(/[‘’ʼ]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[−‒]/g, "-")
-    .replace(/\t+/g, " ")
+    .replace(/[ ]*\t[\t ]*/g, "\t")
     .replace(/[ ]{2,}/g, " ")
     .split("\n").map((l) => l.trim()).join("\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -45,19 +45,100 @@ const SPELL_META = new RegExp(String.raw`^(?:level\s*(\d)\s+(${Object.keys(SCHOO
 const CREATURE_META = /^(tiny|small|medium|large|huge|gargantuan)(?:\s+or\s+(?:tiny|small|medium|large|huge|gargantuan))?\s+(?:swarm of \w+ )?[a-z]+/i;
 const ITEM_META = /^(weapon|armor|wondrous item|potion|ring|rod|scroll|staff|wand|shield|ammunition)\b.*?\b(common|uncommon|rare|very rare|legendary|artifact|rarity varies)\b/i;
 const FEAT_META = /^(origin|general|fighting style|epic boon)\s+feat\b/i;
-const isTitle = (l) => !!l && l.length <= 70 && !/[.:;,]$/.test(l) && /^[A-Z0-9'"(]/.test(l) && l.split(/\s+/).length <= 9;
+const isTitle = (l) => !!l && !l.includes("\t") && l.length <= 70 && !/[.:;,]$/.test(l) && /^[A-Z0-9'"(]/.test(l) && l.split(/\s+/).length <= 9;
+const SMALL = new Set(["of", "the", "and", "a", "an", "to", "in", "on", "with", "for", "from", "by", "at", "or", "under", "his", "her", "its", "their", "into", "vs"]);
+/** An image caption ("A dracthyr evoker", "Thrall, an Orc Shaman", "A Demon Hunter casts Metamorphosis."). */
+export const isCaption = (l) => !!l && (/,\s+an?\s/i.test(l) || /\.$/.test(l) || l.split(/\s+/).some((w, i) => i > 0 && /^[a-z]/.test(w) && !SMALL.has(w.toLowerCase())));
+const LEVEL_FEATURE = /^level\s+(\d+):\s*(.+)$/i;
+const PREREQ_META = /^prerequisite:\s*(.+)$/i;
+const SUBCLASS_HEAD = /^(.+?)\s*\(([A-Za-z ]+?) Subclass\)$/;
+const CLASS_HEAD = /^Playing an? (.+)$/;
 
-function kindAt(ls, i) {
-  const name = ls[i], meta = ls[i + 1] ?? "";
-  if (!isTitle(name)) return null;
+/**
+ * Remove what copying a page from an online reader drags along: art credits, "[alt text needed]",
+ * repeated captions, "Class Crest" labels, and pull quotes ("——Name").
+ */
+export function cleanNoise(all) {
+  const out = [...all];
+  const drop = new Set();
+  const prev = (i) => { for (let k = i - 1; k >= 0; k--) if (out[k] && !drop.has(k)) return k; return -1; };
+  // the line right above, only if it hasn't been removed already (so a class heading above a credit survives)
+  const above = (i) => { for (let k = i - 1; k >= 0; k--) if (out[k]) return drop.has(k) ? -1 : k; return -1; };
+  const next = (i) => { for (let k = i + 1; k < out.length; k++) if (out[k] && !drop.has(k)) return k; return -1; };
+  for (let i = 0; i < out.length; i++) {
+    const l = out[i];
+    if (!l) continue;
+    if (/^\[alt text needed\]$/i.test(l)) {
+      drop.add(i);
+      const p = above(i); if (p >= 0 && out[p].split(/\s+/).length <= 5) drop.add(p);
+      const n = next(i); const nn = n >= 0 ? next(n) : -1;
+      if (n >= 0 && out[n].length <= 90 && !LEVEL_FEATURE.test(out[n]) && !(nn >= 0 && metaKind(out, nn))) drop.add(n);
+      continue;
+    }
+    if (/blizzard artist/i.test(l) || /^[A-Z][\w' -]+ Crest$/.test(l)) { drop.add(i); continue; }
+    if (/^[—–-]{2}\s*\S/.test(l)) { drop.add(i); const p = prev(i); if (p >= 0) drop.add(p); continue; }
+    const n = next(i);
+    if (n >= 0 && out[n] === l && l.length <= 120) {
+      drop.add(i); drop.add(n);
+      const p = above(i); if (p >= 0 && out[p].split(/\s+/).length <= 4 && !metaKind(out, p) && isTitle(out[p])) drop.add(p);
+    }
+  }
+  return out.map((l, i) => (drop.has(i) ? "" : l));
+}
+
+/** What kind of entry a "meta" line (the line under a name) introduces. */
+function metaKind(ls, j) {
+  const meta = ls[j] ?? "";
   if (SPELL_META.test(meta)) return "spell";
   if (FEAT_META.test(meta)) return "feat";
   if (ITEM_META.test(meta)) return "item";
-  if (CREATURE_META.test(meta)) {
-    const next = ls.slice(i + 2, i + 7).join("\n");
-    if (/^(AC|Armor Class)\s+\d+/im.test(next)) return "creature";
-  }
+  if (PREREQ_META.test(meta)) return "prereq";
+  if (CREATURE_META.test(meta) && /^(AC|Armor Class)\s+\d+/im.test(ls.slice(j + 1, j + 6).join("\n"))) return "creature";
   return null;
+}
+
+/** Where each entry starts: [{ i (name line), j (meta line), k (kind), ctx }] over the non-blank lines. */
+function findStarts(compact, mode) {
+  const starts = [];
+  let ctx = null;
+  for (let j = 0; j < compact.length; j++) {
+    const l = compact[j];
+    const sub = SUBCLASS_HEAD.exec(l);
+    if (sub) { ctx = { featureKind: "subclass", label: sub[1].trim(), parent: sub[2].trim() }; continue; }
+    const cls = CLASS_HEAD.exec(l);
+    if (cls) { ctx = { featureKind: "class", label: cap(cls[1].trim()) }; continue; }
+    const lvl = LEVEL_FEATURE.exec(l);
+    if (lvl && (mode === "auto" || mode === "feature")) { starts.push({ i: j, j, k: "feature", ctx, level: +lvl[1], name: lvl[2].trim() }); continue; }
+    const k = j > 0 ? metaKind(compact, j) : null;
+    if (!k) continue;
+    const kind = k === "prereq" ? "feature" : k;
+    if (mode !== "auto" && mode !== kind) continue;
+    // the name is right above the meta line, unless an image caption (and its artist) sits in between
+    let i = j - 1;
+    if (isCaption(compact[i]) && j - 3 >= 0 && compact[i - 1]?.split(/\s+/).length <= 4 && isTitle(compact[j - 3])) i = j - 3;
+    if (!isTitle(compact[i])) continue;
+    if (starts.length && starts[starts.length - 1].j >= i) continue;
+    starts.push({ i, j, k: kind, ctx: kind === "feature" ? { featureKind: "other", label: "" } : ctx, prereq: k === "prereq" ? PREREQ_META.exec(compact[j])[1] : null, name: compact[i] });
+  }
+  return starts;
+}
+
+/** Cut an entry where the book moves on to something else. */
+function trimEntry(lines, kind, bodyFrom) {
+  for (let n = bodyFrom; n < lines.length; n++) {
+    if (kind === "creature") {
+      if (lines[n] && (SUBCLASS_HEAD.test(lines[n]) || CLASS_HEAD.test(lines[n]))) return lines.slice(0, n);
+      continue;
+    }
+    const l = lines[n];
+    if (!l) continue;
+    if (SUBCLASS_HEAD.test(l) || CLASS_HEAD.test(l)) return lines.slice(0, n);
+    if (!isTitle(l) || /^(using a higher|at higher levels|cantrip upgrade)/i.test(l)) continue;
+    if (kind === "spell" || kind === "feat" || kind === "item") return lines.slice(0, n);
+    const after = lines.slice(n + 1).find((x) => x);
+    if (after && /\.$/.test(after) && after.length > 60) return lines.slice(0, n);
+  }
+  return lines;
 }
 
 /**
@@ -68,27 +149,37 @@ export function parseText(raw, { mode = "auto", featureKind = "class", requireme
   const text = normalize(raw);
   if (!text) return [];
   if (mode === "journal") return [parseJournal(text)];
-  if (mode === "feature") return splitFeatures(text).map((b) => parseFeature(b, { featureKind, requirement }));
-
-  // drop blank lines for header detection but keep paragraph breaks in entry text
-  const all = lines(text);
+  const all = cleanNoise(lines(text));
   const idx = [];
   const compact = [];
   all.forEach((l, i) => { if (l) { compact.push(l); idx.push(i); } });
-  const starts = [];
-  for (let i = 0; i < compact.length - 1; i++) {
-    const k = kindAt(compact, i);
-    if (k && (mode === "auto" || mode === k)) starts.push({ i, k });
+  const starts = findStarts(compact, mode);
+  if (!starts.length) {
+    if (mode === "auto" || mode === "feature") return splitFeatures(all.join("\n")).map((b) => parseFeature(b, { featureKind, requirement }));
+    return [];
   }
-  if (!starts.length) return mode === "auto" ? splitFeatures(text).map((b) => parseFeature(b, { featureKind, requirement })) : [];
   return starts.map((s, n) => {
     const from = idx[s.i];
     const to = n + 1 < starts.length ? idx[starts[n + 1].i] : all.length;
-    const chunk = all.slice(from, to).join("\n").trim();
-    if (s.k === "spell") return parseSpell(chunk);
-    if (s.k === "creature") return parseCreature(chunk);
-    if (s.k === "item") return parseItem(chunk);
-    return parseFeat(chunk);
+    let chunk = all.slice(from, to);
+    // drop caption lines between the name and the meta line
+    const metaAt = idx[s.j] - from;
+    if (metaAt > 1) chunk = [chunk[0], ...chunk.slice(metaAt)];
+    const bodyFrom = s.k === "feature" && !s.prereq ? 1 : 2;
+    chunk = trimEntry(chunk, s.k, s.k === "spell" ? Math.max(bodyFrom, chunk.findIndex((l) => /^duration:/i.test(l)) + 1) : bodyFrom);
+    const textChunk = chunk.join("\n").trim();
+    if (s.k === "spell") return parseSpell(textChunk);
+    if (s.k === "creature") return parseCreature(textChunk);
+    if (s.k === "item") return parseItem(textChunk);
+    if (s.k === "feat") return parseFeat(textChunk);
+    // features: "Level 3: Name" or a name + "Prerequisite: …"
+    const body = chunk.slice(s.prereq ? 2 : 1).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    const c = s.ctx ?? { featureKind, label: requirement };
+    const label = mode === "feature" && requirement ? requirement : c.label;
+    return {
+      kind: "feature", name: s.name, text: body, warnings: [],
+      data: { featureKind: mode === "feature" ? featureKind : c.featureKind, level: s.level ?? null, requirement: s.prereq ?? [label, s.level].filter(Boolean).join(" "), parent: c.parent ?? "", description: body, mech: mechanics(body) },
+    };
   });
 }
 
@@ -96,6 +187,17 @@ export function parseText(raw, { mode = "auto", featureKind = "class", requireme
 
 /** Damage rolls: "19 (2d12 + 6) Slashing damage", "8d6 Fire damage", "1d10 force damage". */
 export function findDamage(text) {
+  // the first sentence that deals damage: later sentences are usually ongoing or repeated damage
+  for (const sentence of sentences(text)) {
+    const parts = damageIn(sentence);
+    if (parts.length) return parts;
+  }
+  return damageIn(text);
+}
+
+export const sentences = (text) => String(text ?? "").split(/(?<=[.!?])\s+(?=[A-Z])|\n+/).map((x) => x.trim()).filter(Boolean);
+
+function damageIn(text) {
   const out = [];
   const re = new RegExp(String.raw`(?:\b\d+\s*\(\s*)?(\d+)d(\d+)\s*(?:([+-])\s*(\d+))?\s*\)?\s+((?:(?:${DT})(?:\s*,\s*(?:or\s+)?|\s+or\s+)?)+)\s*damage`, "gi");
   let m;
@@ -116,8 +218,12 @@ export function findSave(text) {
   else if ((m = new RegExp(String.raw`DC\s*(\d+)\s+(${AB})\s+saving throw`, "i").exec(text))) { ability = ABILITIES[m[2].toLowerCase()]; dc = +m[1]; }
   else if ((m = new RegExp(String.raw`(${AB})\s+saving throw`, "i").exec(text))) ability = ABILITIES[m[1].toLowerCase()];
   if (!ability) return null;
-  const onSave = /half (as much )?damage|half damage|half as much/i.test(text) ? "half" : "none";
-  return { ability, dc, onSave };
+  let dcFormula = null;
+  const f = /DC\s+(?:equals|is|of)?\s*8\s*(?:\+|plus)\s*your\s+(strength|dexterity|constitution|intelligence|wisdom|charisma)\s+modifier\s+and\s+(?:your\s+)?proficiency bonus/i.exec(text) ?? /\(DC\s*8\s*(?:\+|plus)\s*your\s+(strength|dexterity|constitution|intelligence|wisdom|charisma)\s+modifier\s+and\s+proficiency bonus\)/i.exec(text);
+  if (!dc && f) dcFormula = `8 + @abilities.${ABILITIES[f[1].toLowerCase()]}.mod + @prof`;
+  const spellDC = !dc && !dcFormula && /spell save dc|dc equals your spell/i.test(text);
+  const onSave = /half (as much )?damage|half damage|half as much|half the (?:initial )?damage/i.test(text) ? "half" : "none";
+  return { ability, dc, dcFormula, spellDC, onSave };
 }
 
 export function findAttack(text) {
@@ -125,8 +231,9 @@ export function findAttack(text) {
   if (m) return { type: /ranged/i.test(m[1]) && !/melee/i.test(m[1]) ? "ranged" : "melee", classification: "weapon", bonus: num(m[2]), flat: true, both: /or/.test(m[1]) };
   m = /(melee|ranged)\s+(weapon|spell)\s+attack:\s*([+-]\d+)\s+to hit/i.exec(text);
   if (m) return { type: m[1].toLowerCase(), classification: m[2].toLowerCase(), bonus: num(m[3]), flat: true };
-  m = /(?:make|makes)\s+an?\s+(melee|ranged)\s+(spell|weapon)?\s*attack/i.exec(text);
-  if (m) return { type: m[1].toLowerCase(), classification: (m[2] ?? "spell").toLowerCase(), bonus: null, flat: false };
+  // "make a ranged spell attack", or a sentence that starts "Make a ranged attack roll against…"
+  m = /(?:make|makes)\s+an?\s+(melee|ranged)\s+spell\s+attack/i.exec(text) ?? /(?:^|[.!?]\s+|\n|:\s*)Make\s+an?\s+(melee|ranged)\s+(weapon\s+)?attack(?: roll)? against/.exec(text);
+  if (m) return { type: m[1].toLowerCase(), classification: /weapon/i.test(m[0]) ? "weapon" : "spell", bonus: null, flat: false };
   return null;
 }
 
@@ -143,7 +250,7 @@ export function findHeal(text) {
 export function findArea(text) {
   let m = /(\d+)-foot-long,?\s*(\d+)-foot-wide\s+line/i.exec(text) ?? /(\d+)-foot line that is (\d+) feet wide/i.exec(text);
   if (m) return { type: "line", size: +m[1], width: +m[2] };
-  m = /(\d+)-foot-radius,?\s*(\d+)-foot-high\s+cylinder/i.exec(text);
+  m = /(\d+)-foot-radius,?\s*(\d+)-foot-(?:high|tall)\s+cylinder/i.exec(text);
   if (m) return { type: "cylinder", size: +m[1], height: +m[2] };
   m = /(\d+)-foot(?:-radius)?\s+(sphere|cone|cube|cylinder|line|emanation|radius|square|circle)/i.exec(text);
   if (m) return { type: m[2].toLowerCase() === "emanation" ? "radius" : m[2].toLowerCase(), size: +m[1] };
@@ -159,6 +266,8 @@ export function findUses(text) {
   if (m) return { max: m[1], recovery: [{ period: "day" }] };
   m = /\((\d+)\/(short|long) rest\)/i.exec(text);
   if (m) return { max: m[1], recovery: [{ period: m[2].toLowerCase() === "short" ? "sr" : "lr" }] };
+  m = /a number of times equal to your (strength|dexterity|constitution|intelligence|wisdom|charisma) modifier[^.]*?(short|long) rest/i.exec(text);
+  if (m) return { max: `max(1, @abilities.${ABILITIES[m[1].toLowerCase()]}.mod)`, recovery: [{ period: m[2].toLowerCase() === "short" ? "sr" : "lr" }] };
   m = /a number of times equal to your proficiency bonus[^.]*?(short|long) rest/i.exec(text);
   if (m) return { max: "@prof", recovery: [{ period: m[1].toLowerCase() === "short" ? "sr" : "lr" }] };
   m = /(?:once you use this|you can't (?:use|do) (?:it|this|so) again)[^.]*?until you finish a (short|long)(?: or long)? rest/i.exec(text);
@@ -181,14 +290,24 @@ export function mechanics(text) {
   const area = findArea(text);
   const uses = findUses(text);
   const reach = findReach(text);
-  const trigger = /trigger:\s*([^.]+(?:\.[^A-Z][^.]*)?)\./i.exec(text)?.[1] ?? /reaction,?\s+which you take when\s+([^\n.]+)/i.exec(text)?.[1] ?? null;
+  const trigger = /trigger:\s*([^.]+(?:\.[^A-Z][^.]*)?)\./i.exec(text)?.[1]
+    ?? /reaction,?\s+which you take (?:when|in response to)\s+([^\n.]+)/i.exec(text)?.[1]
+    ?? /\b(?:when|whenever)\s+([^,.]+),\s+you can (?:take|use) (?:a|your) reaction/i.exec(text)?.[1]
+    ?? /you can take a reaction (?:to [^.]*?)?when\s+([^,.]+)/i.exec(text)?.[1] ?? null;
+  const countWord = /up to (two|three|four|five|six|\d+) (?:targets|creatures)/i.exec(text)?.[1]?.toLowerCase();
+  const count = countWord ? (Number(countWord) || { two: 2, three: 3, four: 4, five: 5, six: 6 }[countWord]) : null;
   const conditions = CONDITIONS.filter((c) => new RegExp(`\\b(?:the |has the )?${c}\\b(?: condition)?`, "i").test(text) && /condition|is |has the |becomes |knocked/i.test(text));
   let type = "utility";
+  let riderSave = null;
   if (attack) type = "attack";
-  else if (save) type = "save";
-  else if (heal) type = "heal";
+  else if (save) {
+    // "takes 2d6 Force damage and must succeed on a Wisdom saving throw or …": the damage always lands
+    const always = damage.length && sentences(text).some((x) => /takes?\s[^.]*?\d+d\d+[^.]*?damage[^.]*?(?:,\s*and|,|and)\s+(?:it\s+|the target\s+)?must succeed on/i.test(x) && !/failed save/i.test(x));
+    if (always) { type = "damage"; riderSave = save; } else type = "save";
+  } else if (heal) type = "heal";
   else if (damage.length) type = "damage";
-  return { type, attack, save, damage, heal, area, uses, reach, trigger, conditions };
+  const extraHeal = heal && type !== "heal" ? heal : null;
+  return { type, attack, save, damage, heal, area, uses, reach, trigger, conditions, count, riderSave, extraHeal, _text: text };
 }
 
 /* -------------------------------- spells -------------------------------- */
@@ -206,8 +325,8 @@ function field(chunk, name) {
 export function parseActivation(s) {
   const t = String(s ?? "").toLowerCase();
   const ritual = /ritual/.test(t);
-  if (/bonus action/.test(t)) return { type: "bonus", value: 1, ritual };
-  if (/reaction/.test(t)) return { type: "reaction", value: 1, condition: /which you take when\s+(.+)$/i.exec(s ?? "")?.[1]?.replace(/\.$/, "") ?? "", ritual };
+  if (/bonus action/.test(t)) return { type: "bonus", value: 1, condition: /which you take\s+(.+)$/i.exec(s ?? "")?.[1]?.replace(/\.$/, "") ?? "", ritual };
+  if (/reaction/.test(t)) return { type: "reaction", value: 1, condition: /which you take (?:when|in response to)\s+(.+)$/i.exec(s ?? "")?.[1]?.replace(/\.$/, "") ?? "", ritual };
   const m = /(\d+)\s*(minute|hour|day)/.exec(t);
   if (m) return { type: m[2], value: +m[1], ritual };
   if (/action/.test(t)) return { type: "action", value: 1, ritual };
@@ -239,7 +358,7 @@ export function parseDuration(s) {
 export function parseSpell(chunk) {
   const ls = nonEmpty(lines(chunk));
   const name = ls[0];
-  const meta = ls[1] ?? "";
+  const meta = ls.find((l, n) => n > 0 && SPELL_META.test(l)) ?? ls[1] ?? "";
   const m = SPELL_META.exec(meta) ?? [];
   const level = m[1] ? +m[1] : m[3] ? +m[3] : 0;
   const schoolWord = (m[2] ?? m[4] ?? m[5] ?? "").toLowerCase();

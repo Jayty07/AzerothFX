@@ -47,7 +47,7 @@ export function activityFrom(mech, ctx = {}) {
     target: { override: !!ctx.own, prompt: true, template: template(mech.area), affects: { count: "", type: ctx.affects ?? (mech.area ? "creature" : mech.type === "heal" ? "ally" : "creature"), choice: false, special: "" } },
     uses: { spent: 0, max: "", recovery: [] },
   };
-  if (!mech.area && ctx.affects !== "self" && ["attack", "save", "damage", "heal"].includes(mech.type)) a.target.affects.count = "1";
+  if (!mech.area && ctx.affects !== "self" && ["attack", "save", "damage", "heal"].includes(mech.type)) a.target.affects.count = String(mech.count ?? 1);
   if (ctx.affects === "self") a.target.affects = { count: "", type: "self", choice: false, special: "" };
   const parts = (mech.damage ?? []).map((d) => part(d, ctx.scaling));
   switch (mech.type) {
@@ -60,7 +60,7 @@ export function activityFrom(mech, ctx = {}) {
       if (mech.save) a._followSave = mech.save; // a rider save (e.g. "and must succeed on a DC 13 Con save") becomes a second activity
       break;
     case "save":
-      a.save = { ability: [mech.save.ability], dc: { calculation: mech.save.dc ? "" : ctx.spell ? "spellcasting" : "", formula: mech.save.dc ? String(mech.save.dc) : "" } };
+      a.save = { ability: [mech.save.ability], dc: mech.save.dc ? { calculation: "", formula: String(mech.save.dc) } : mech.save.dcFormula ? { calculation: "", formula: mech.save.dcFormula } : { calculation: ctx.spell || mech.save.spellDC ? "spellcasting" : "", formula: "" } };
       a.damage = { onSave: mech.save.onSave, parts };
       break;
     case "damage":
@@ -79,12 +79,19 @@ function activities(mech, ctx) {
   const list = [];
   const main = activityFrom(mech, ctx);
   list.push(main);
-  if (main._followSave) {
-    const rider = activityFrom({ ...mech, type: "save", damage: [], attack: null }, ctx);
+  const riderSave = main._followSave ?? mech.riderSave;
+  if (riderSave) {
+    const rider = activityFrom({ ...mech, type: "save", save: riderSave, damage: [], attack: null, riderSave: null }, ctx);
     rider.name = "Saving throw";
     list.push(rider);
   }
   delete main._followSave;
+  if (mech.extraHeal) {
+    const self = /\byou regain\b/i.test(mech._text ?? "") || ctx.affects === "self";
+    const heal = activityFrom({ type: "heal", heal: mech.extraHeal, damage: [], area: self ? null : mech.area }, { ...ctx, affects: self ? "self" : "ally" });
+    heal.name = "Healing";
+    list.push(heal);
+  }
   return Object.fromEntries(list.map((x) => [x._id, x]));
 }
 
@@ -95,7 +102,7 @@ const source = (opts) => ({ book: opts.book ?? "", page: "", custom: "", license
 export function buildSpell(e, opts = {}) {
   const d = e.data;
   const self = d.range.units === "self" && !d.mech.area && !["attack", "save"].includes(d.mech.type);
-  const ctx = { spell: true, scaling: d.scaling, affects: self ? "self" : undefined };
+  const ctx = { spell: true, scaling: d.scaling, affects: self ? "self" : undefined, activation: d.activation, range: d.range, duration: d.duration };
   return {
     name: e.name, type: "spell", ...(opts.img ? { img: opts.img } : {}),
     system: {
@@ -157,7 +164,7 @@ export function buildFeature(e, opts = {}) {
   const typeValue = isFeat ? "feat" : FEAT_TYPE[d.featureKind] ?? "";
   const m = d.mech;
   const hasPower = m && ["attack", "save", "damage", "heal"].includes(m.type);
-  const actType = /bonus action/i.test(d.description) ? "bonus" : /\breaction\b/i.test(d.description) || m?.trigger ? "reaction" : "action";
+  const actType = m?.trigger ? "reaction" : /as a bonus action/i.test(d.description) ? "bonus" : /\btake a reaction\b/i.test(d.description) ? "reaction" : /bonus action/i.test(d.description) ? "bonus" : "action";
   const acts = hasPower || m?.uses || m?.trigger ? activities({ ...m, type: hasPower ? m.type : "utility" }, { own: true, activation: { type: actType, value: 1, condition: m?.trigger ?? "" }, range: m?.reach?.reach ? { units: "ft", value: m.reach.reach } : m?.area ? { units: "self" } : { units: "ft", value: 5 } }) : {};
   return {
     name: e.name, type: "feat", ...(opts.img ? { img: opts.img } : {}),

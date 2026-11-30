@@ -24,10 +24,33 @@ Importing the same thing again updates it in place, so its links and the copies 
 | Creatures | A name, then "Medium Humanoid (Orc), …", then AC | Both the 2024 and 2014 stat block layouts: AC, HP and formula, speeds, abilities and save proficiencies, skills, resistances and immunities, senses, languages, CR. Every trait and action: weapon attacks as weapons with their flat to-hit and damage, save abilities with their DC, recharge and X/Day uses, bonus actions, reactions with their trigger, and legendary actions with their costs |
 | Magic items | A name, then "Weapon (Longsword), Very Rare (Requires Attunement)" and similar | Type, base weapon or armor (filled in from dnd5e's base item: damage dice, properties, armor value), +N bonus, rarity, attunement, charges and recharge, and any save, damage or healing power |
 | Feats | A name, then "Origin Feat" or "General Feat (Prerequisite: …)" | Feat type, prerequisite, uses, activities |
+| Subclass and class features | Found automatically at "Level 3: Name" headings. Each is labeled with the subclass or class it belongs to (from headings such as "Oath of the Ebon Blade (Paladin Subclass)" or "Playing a Shaman"), for example "Oath of the Ebon Blade 3" | A feature with that requirement, its uses (including "a number of times equal to your Wisdom modifier"), its reaction trigger, and activities |
+| Invocations and similar options | A name, then "Prerequisite: …" | A feature with the prerequisite as its requirement |
 | Features and traits | Choose **Class features / species traits** | Split at "Level 3: Name" headings, title lines, or "Name. Text" paragraphs. Each becomes a feature with its requirement (for example "Demon Hunter 3"), uses (including "a number of times equal to your proficiency bonus") and activities |
 | Lore | Choose **Lore (journal page)** | A journal entry with the headings and paragraphs kept |
 
 If an item has the same name as one in a compendium you have (the SRD, for example), its image is used.
+
+## Pasting whole chapters
+
+You can paste a whole chapter of the D&D Beyond reader at once. The importer:
+
+- ignores what the reader copies along with the rules (art credits, image captions, "[alt text needed]", crest labels and pull quotes);
+- stops each spell or feature where the book moves on to the next class or section;
+- skips the tables and introductions in between.
+
+Spells, subclass features, feats and invocations come out as separate entries ready to review. Class tables come along inside the feature they belong to.
+
+It also reads the finer points of the rules text:
+
+- damage that always lands, followed by a save for a condition (for example "takes 2d6 Force damage and must succeed on a Wisdom saving throw or have the Stunned condition"), becomes damage plus a separate save;
+- a spell that also heals gets a second healing activity;
+- "up to two targets" sets the target count;
+- lingering or repeated damage isn't added to the first hit;
+- reaction triggers are kept, whether written as "Reaction, which you take when…" or "when you take damage, you can take a Reaction", so Azeroth Combat can offer them at the right moment;
+- save DCs written in words ("your spell save DC", "8 plus your Constitution modifier and Proficiency Bonus") become real DCs.
+
+Tested on a full class chapter: 138 entries (67 spells, 64 features, 7 feats) imported with nothing left over.
 
 ## Good to know
 
