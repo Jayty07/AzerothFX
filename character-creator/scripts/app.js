@@ -6,7 +6,7 @@ import { ArenaDirector, plansFor, playOnBattlefield } from "./demo.js";
 import { loadArt } from "./art.js";
 import { prepareBuild, buildCharacter } from "./setup.js";
 import { defaultBuild } from "./build-steps.js";
-import { finalScores, suggestStandard, POINT_COST, pointsSpent } from "./rules.js";
+import { finalScores, suggestStandard, POINT_COST, pointsSpent, spellDetail } from "./rules.js";
 import { renderApp, defaultState, validate, buildBiography, detailsFields, selectedOrigin } from "./render.js";
 
 export const MODULE_ID = "azeroth-character-creator";
@@ -45,6 +45,7 @@ export class CharacterCreator extends ApplicationV2 {
       create: CharacterCreator.onCreate,
       ability: CharacterCreator.onAbility,
       spell: CharacterCreator.onSpell,
+      spellView: CharacterCreator.onSpellView,
       spellRec: CharacterCreator.onSpellRec,
       spellClear: CharacterCreator.onSpellClear,
       reset: CharacterCreator.onReset,
@@ -72,6 +73,9 @@ export class CharacterCreator extends ApplicationV2 {
     try { art = await loadArt(); } catch (e) { console.warn("azeroth-character-creator | couldn't load art", e); }
     let build = {};
     try { build = await prepareBuild(this.draft); } catch (e) { console.warn("azeroth-character-creator | builder", e); }
+    if (this.draft.step === "spells" && this.draft.build?.viewSpell) {
+      try { build.spellDetail = await spellDetail(this.draft.build.viewSpell); } catch (e) { console.warn("azeroth-character-creator | spell details", e); }
+    }
     this._build = build;
     if (this.draft.step === "equipment") this.draft.build.equipmentChosen = true;
     return renderApp(this.draft, { afx, ownedActors: owned, art, build });
@@ -91,7 +95,9 @@ export class CharacterCreator extends ApplicationV2 {
       this._bound = true;
     }
     this._startArena();
-    this.element.querySelector(".acc-main")?.scrollTo?.(0, 0);
+    // back to the top only when the step changes (not when picking a spell, say)
+    if (this._shownStep !== this.draft.step) this.element.querySelector(".acc-main")?.scrollTo?.(0, 0);
+    this._shownStep = this.draft.step;
   }
 
   _onClose(options) {
@@ -230,6 +236,13 @@ export class CharacterCreator extends ApplicationV2 {
     const set = new Set(this.draft.build.spells ?? []);
     if (target.checked ?? !set.has(target.dataset.uuid)) set.add(target.dataset.uuid); else set.delete(target.dataset.uuid);
     this.draft.build.spells = [...set];
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  /** Show a spell's details in the side panel. */
+  static onSpellView(event, target) {
+    this.draft.build.viewSpell = target.dataset.uuid;
     saveDraft(this.draft);
     this.render();
   }

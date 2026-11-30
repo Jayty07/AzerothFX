@@ -92,9 +92,9 @@ After Choose comes a **Build** group, like a D&D Beyond builder:
 | Step | What you pick |
 | --- | --- |
 | Level & subclass | Starting level (hero classes start at 3), the Player's Handbook class your WoW class plays as (Paladin for a Death Knight, Barbarian for a Shaman…), and the subclass. Subclasses are pre-selected from the book's specialization guide when you've imported it, and the book's guide is shown (weapon masteries, fighting style, feats to consider). You also see the list of book features you'll get by level |
-| Background | Any background in your world or the dnd5e SRD; your origin's suggestion is starred |
+| Background | Any background in your world or the dnd5e SRD (your origin's suggestion is starred), or a **custom background**: name, description, ability increases (+2/+1 or +1/+1/+1), two skills, a tool, an Origin feat and starting gold. It becomes a background item on the sheet with those applied |
 | Ability scores | Standard array, point buy (27 points), roll (4d6, drop the lowest) or manual, with a "Suggest for my class" button |
-| Spells | Cantrips and spells from your class's list, up to the highest level you can cast. Book spells marked for your class are included (Death Knight spells only for death knights), the book's recommendations for your specialization are starred, and "Use the book's picks" selects them |
+| Spells | Click a spell to read it (casting time, range, duration, components, description), then **Add to my spells**. Cantrips and spells come from your class's list, up to the highest level you can cast. Book spells marked for your class are included (Death Knight spells only for death knights), the book's recommendations for your specialization are starred, and "Use the book's picks" selects them |
 | Equipment | Your class and background's starting equipment, or starting gold |
 
 The species step also lets you pick the rules species item (an imported book species, or the SRD) whose traits are added.

@@ -3,7 +3,7 @@
  * Your world's items first (Book Importer imports), then the dnd5e system's SRD compendiums,
  * then any other compendium. No D&D Beyond needed.
  */
-const TYPES = new Set(["class", "subclass", "background", "race", "spell"]);
+const TYPES = new Set(["class", "subclass", "background", "race", "spell", "feat"]);
 const key = (s) => String(s ?? "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
 export const slug = (s) => String(s ?? "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -20,12 +20,13 @@ export async function loadRules() {
       name: it.name, type: it.type, uuid: it.uuid, img: it.img, source: "Your world", rank: 0,
       identifier: it.system?.identifier ?? slug(it.name), classIdentifier: it.system?.classIdentifier ?? "",
       level: it.system?.level ?? null, school: it.system?.school ?? "", classes: it.getFlag?.("azeroth-importer", "classes") ?? [],
+      subtype: it.system?.type?.subtype ?? "",
     });
   }
   for (const pack of game.packs ?? []) {
     if (pack.documentName !== "Item") continue;
     let index;
-    try { index = await pack.getIndex({ fields: ["type", "img", "system.identifier", "system.classIdentifier", "system.level", "system.school"] }); }
+    try { index = await pack.getIndex({ fields: ["type", "img", "system.identifier", "system.classIdentifier", "system.level", "system.school", "system.type.subtype"] }); }
     catch { continue; }
     const rank = pack.metadata?.packageName === "dnd5e" || pack.metadata?.system === "dnd5e" && pack.metadata?.packageType === "system" ? 1 : 2;
     for (const e of index) {
@@ -34,9 +35,12 @@ export async function loadRules() {
         name: e.name, type: e.type, uuid: e.uuid ?? `Compendium.${pack.collection}.Item.${e._id}`, img: e.img, source: pack.title, rank,
         identifier: e.system?.identifier ?? slug(e.name), classIdentifier: e.system?.classIdentifier ?? "",
         level: e.system?.level ?? null, school: e.system?.school ?? "", classes: [],
+        subtype: e.system?.type?.subtype ?? "",
       });
     }
   }
+  // feats: only Origin feats (for custom backgrounds); the rest are class features and level-up feats
+  for (let i = all.length - 1; i >= 0; i--) if (all[i].type === "feat" && all[i].subtype !== "origin") all.splice(i, 1);
   all.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
   cache = { all, byType: (t) => all.filter((x) => x.type === t) };
   return cache;
@@ -161,4 +165,55 @@ export function suggestStandard(baseName) {
   const order = [...(PRIMARY[slug(baseName)] ?? ["str", "con", "dex"])];
   for (const k of ABILITY_KEYS) if (!order.includes(k)) order.push(k);
   return Object.fromEntries(order.map((k, i) => [k, STANDARD_ARRAY[i]]));
+}
+
+/* ------------------------------ spell details ------------------------------ */
+
+const detailCache = new Map();
+const SCHOOLS = { abj: "Abjuration", con: "Conjuration", div: "Divination", enc: "Enchantment", evo: "Evocation", ill: "Illusion", nec: "Necromancy", trs: "Transmutation" };
+const UNITS = { ft: "feet", mi: "miles", self: "Self", touch: "Touch", spec: "Special", any: "Any", inst: "Instantaneous", round: "round", minute: "minute", hour: "hour", day: "day", perm: "Until dispelled", action: "Action", bonus: "Bonus action", reaction: "Reaction" };
+const plural = (n, w) => (Number(n) === 1 ? w : `${w}s`);
+
+/** Everything the spell card needs, from the spell item (world or compendium). Cached per uuid. */
+export async function spellDetail(uuid) {
+  if (!uuid) return null;
+  if (detailCache.has(uuid)) return detailCache.get(uuid);
+  let item = null;
+  try { item = await fromUuid(uuid); } catch { /* gone */ }
+  if (!item) return null;
+  const s = item.system ?? {};
+  const L = item.labels ?? {};
+  const props = s.properties instanceof Set ? s.properties : new Set(s.properties ?? []);
+  const act = s.activation ?? {};
+  const range = s.range ?? {};
+  const dur = s.duration ?? {};
+  const activation = L.activation || (act.type ? `${act.value && act.value !== 1 ? `${act.value} ` : ""}${UNITS[act.type] ?? act.type}${act.condition ? `, ${act.condition}` : ""}` : "");
+  const rangeText = L.range || (range.units ? (["self", "touch", "spec", "any"].includes(range.units) ? UNITS[range.units] : `${range.value ?? ""} ${UNITS[range.units] ?? range.units}`.trim()) : "");
+  const durText = L.duration || (dur.units ? (["inst", "perm", "spec"].includes(dur.units) ? UNITS[dur.units] : `${dur.value ?? ""} ${plural(dur.value, UNITS[dur.units] ?? dur.units)}`.trim()) : "");
+  const comps = typeof L.components?.vsm === "string" ? L.components.vsm : ["vocal", "somatic", "material"].filter((p) => props.has(p)).map((p) => p[0].toUpperCase()).join(", ");
+  const TE = foundry.applications?.ux?.TextEditor?.implementation ?? globalThis.TextEditor;
+  let description = s.description?.value ?? "";
+  try { if (TE?.enrichHTML) description = await TE.enrichHTML(description, { async: true, relativeTo: item, secrets: false }); } catch { /* raw HTML */ }
+  const out = {
+    uuid, name: item.name, img: item.img,
+    level: Number(s.level ?? 0),
+    school: L.school || SCHOOLS[s.school] || "",
+    activation, range: rangeText,
+    duration: durText, concentration: props.has("concentration"), ritual: props.has("ritual"),
+    components: comps, materials: s.materials?.value ?? "",
+    description,
+  };
+  detailCache.set(uuid, out);
+  return out;
+}
+
+/* ------------------------------ skills ------------------------------ */
+
+const SKILLS = { acr: "Acrobatics", ani: "Animal Handling", arc: "Arcana", ath: "Athletics", dec: "Deception", his: "History", ins: "Insight", itm: "Intimidation", inv: "Investigation", med: "Medicine", nat: "Nature", prc: "Perception", prf: "Performance", per: "Persuasion", rel: "Religion", slt: "Sleight of Hand", ste: "Stealth", sur: "Survival" };
+
+/** [[key, label]] of the system's skills, sorted by name. */
+export function skillList() {
+  const cfg = globalThis.CONFIG?.DND5E?.skills;
+  const entries = cfg ? Object.entries(cfg).map(([k, v]) => [k, globalThis.game?.i18n?.localize?.(v?.label ?? k) ?? v?.label ?? k]) : Object.entries(SKILLS);
+  return entries.sort((a, b) => a[1].localeCompare(b[1]));
 }
