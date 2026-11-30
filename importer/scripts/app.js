@@ -95,7 +95,7 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
 
   constructor(options = {}) {
     super(options);
-    this.form = { text: "", mode: "auto", featureKind: "class", requirement: "", book: setting("book") ?? "D&D: World of Warcraft", dest: "world", dup: "update" };
+    this.input = { text: "", mode: "auto", featureKind: "class", requirement: "", book: setting("book") ?? "D&D: World of Warcraft", dest: "world", dup: "update" };
     this.entries = [];
     this.results = null;
     this.busy = false;
@@ -103,7 +103,7 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
 
   /* ------------------------------- render ------------------------------- */
   async _renderHTML() {
-    const f = this.form;
+    const f = this.input;
     const packs = game.packs.filter((p) => ["Item", "Actor", "JournalEntry"].includes(p.documentName) && !p.locked);
     const rows = this.entries.map((e, i) => `
       <li class="azi-entry ${e.warnings.length ? "warn" : ""}">
@@ -163,7 +163,7 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
     content.innerHTML = result;
     content.querySelectorAll("[data-field]").forEach((el) => {
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
-        this.form[el.dataset.field] = el.value;
+        this.input[el.dataset.field] = el.value;
         if (el.tagName === "SELECT" && el.dataset.field === "mode") this.render();
       });
     });
@@ -182,7 +182,7 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
 
   /* ------------------------------- actions ------------------------------ */
   static #onRead() {
-    const f = this.form;
+    const f = this.input;
     this.entries = parseText(f.text, { mode: f.mode, featureKind: f.featureKind, requirement: f.requirement }).map((e) => ({ ...e, selected: true }));
     this.results = null;
     if (!this.entries.length) ui.notifications.warn("Nothing recognizable was found. Try choosing what the text is in “Read as”.");
@@ -192,13 +192,13 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
   static async #onPaste() {
     try {
       const t = await navigator.clipboard.readText();
-      if (t) { this.form.text = this.form.text ? `${this.form.text}\n\n${t}` : t; this.render(); }
+      if (t) { this.input.text = this.input.text ? `${this.input.text}\n\n${t}` : t; this.render(); }
     } catch {
       ui.notifications.info("Your browser blocked clipboard access. Click in the box and press Ctrl+V (Cmd+V on a Mac).");
     }
   }
 
-  static #onClear() { this.form.text = ""; this.entries = []; this.results = null; this.render(); }
+  static #onClear() { this.input.text = ""; this.entries = []; this.results = null; this.render(); }
   static #onAll() { this.entries.forEach((e) => (e.selected = true)); this.render(); }
   static #onNone() { this.entries.forEach((e) => (e.selected = false)); this.render(); }
 
@@ -212,7 +212,7 @@ export class BookImporter extends foundry.applications.api.ApplicationV2 {
     this.busy = true;
     this.render();
     const results = [];
-    const f = this.form;
+    const f = this.input;
     const pack = f.dest === "world" ? null : game.packs.get(f.dest);
     const root = {};
     for (const e of this.entries.filter((x) => x.selected)) {
