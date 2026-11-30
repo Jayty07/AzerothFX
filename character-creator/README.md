@@ -112,3 +112,5 @@ Rules come from your world first (anything you imported) and then the dnd5e syst
 ## Combat preview by specialization
 
 The class page's combat preview plays your specialization's signature moves. All 39 specializations have their own set: Fury dual-wields, Protection fights with sword and shield, Survival uses a spear and bombs, Restoration heals, and so on. Pick a specialization to watch its moves; the spec's role (Tank, Healer, Damage, Support) and a one-line summary appear under the buttons. "Watch on the battlefield" plays the same set with Azeroth FX.
+
+**Watch on the battlefield** plays the moves on the open scene. With a token selected (and another targeted), it plays on them. Otherwise it draws two stand-in tokens in the middle of your view for the length of the showcase: your hero (your class art, or the class color and initials, with your character's name) and a training dummy. Only you see them, and nothing is added to the scene.

@@ -8,6 +8,7 @@
  */
 import { CLASSES, ELEMENT_COLORS, beatsFor } from "./data.js";
 import { SCENE } from "./render.js";
+import { stageShowcase } from "./battlefield.js";
 
 /* Status looks follow Azeroth FX's status-aura presets; custom ones are class debuffs/buffs. */
 export const STATUS_LOOK = {
@@ -579,14 +580,30 @@ export class ArenaDirector {
  * banner and Confirm button plus Azeroth FX's hit and a status-aura preview; otherwise
  * it falls back to the plain Azeroth FX showcase. Only the current user sees it.
  */
-export async function playOnBattlefield(plans) {
+/**
+ * Play the moves on the open scene. Uses your selected token and target when you have them; otherwise
+ * stand-in tokens (your hero and a training dummy) are drawn for you alone and removed afterwards.
+ * who: { art, color, initials, name } for the hero stand-in.
+ */
+export async function playOnBattlefield(plans, who = {}) {
   const combat = game.modules.get("azeroth-combat");
   const afx = game.modules.get("azeroth-fx")?.api;
-  const source = canvas.tokens?.controlled?.[0] ?? null;
-  const target = Array.from(game.user.targets ?? []).find((t) => t !== source) ?? null;
-  if (combat?.active && typeof combat.api?.demo === "function") {
-    for (const p of plans) await combat.api.demo(p, { source, target });
-    return;
+  const stage = stageShowcase(who);
+  const { source, target } = stage;
+  try {
+    if (combat?.active && typeof combat.api?.demo === "function") {
+      for (const p of plans) await combat.api.demo(p, { source, target });
+      return;
+    }
+    if (afx?.showcase) {
+      const point = (t) => (t?.document ? t : { x: t.x, y: t.y });
+      const started = Date.now();
+      await afx.showcase(plans.map((p) => p.beat), { source: point(source), target: point(target), local: true, gap: 900 });
+      // the sequence may resolve before its last effect fades
+      const left = plans.length * 1700 + 600 - (Date.now() - started);
+      if (left > 0) await sleep(left);
+    }
+  } finally {
+    stage.end();
   }
-  if (afx?.showcase) await afx.showcase(plans.map((p) => p.beat), { source: source ?? undefined, target: target ?? undefined, local: true, gap: 900 });
 }

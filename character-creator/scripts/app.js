@@ -247,12 +247,20 @@ export class CharacterCreator extends ApplicationV2 {
     const combat = game.modules.get("azeroth-combat");
     if (!afx?.active && !combat?.active) return ui.notifications.warn("Azeroth FX isn't active.");
     if (!canvas?.ready) return ui.notifications.warn("Open a scene first, then watch the showcase.");
+    const cls = CLASSES[this.draft.classKey];
     const plans = plansFor(this.draft.classKey, this.draft.spec);
+    let art = null;
+    try { art = (await loadArt())?.class?.[this.draft.classKey] ?? null; } catch { /* no art */ }
+    const who = {
+      art, color: cls.color,
+      initials: cls.label.split(" ").map((w) => w[0]).join(""),
+      name: String(this.draft.identity?.name ?? "").trim() || `${this.draft.spec ? `${this.draft.spec} ` : ""}${cls.label}`,
+    };
     await this.minimize();
-    const hint = canvas.tokens?.controlled?.length ? "" : " Tip: select a token (and target another) to watch it on them.";
-    ui.notifications.info(`Showing ${CLASSES[this.draft.classKey].label} in combat. Only you can see this.${hint}`);
-    try { await playOnBattlefield(plans); }
-    finally { setTimeout(() => this.maximize(), combat?.active ? 600 : plans.length * 1700 + 1200); }
+    const own = canvas.tokens?.controlled?.length;
+    ui.notifications.info(`Showing ${this.draft.spec ? `${this.draft.spec} ` : ""}${cls.label} in combat. Only you can see this.${own ? "" : " Select a token (and target another) to watch it on them instead."}`);
+    try { await playOnBattlefield(plans, who); }
+    finally { setTimeout(() => this.maximize(), 400); }
   }
 
   static async onReset() {
