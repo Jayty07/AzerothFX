@@ -4,7 +4,7 @@
  * Pure rendering: state + a prepared view model (ctx.build) → HTML.
  */
 import { CLASSES, SPECIES } from "./data.js";
-import { ABILITY_KEYS, ABILITY_LABEL, STANDARD_ARRAY, POINT_COST, finalScores, pointsSpent, mod } from "./rules.js";
+import { ABILITY_KEYS, ABILITY_LABEL, STANDARD_ARRAY, POINT_COST, finalScores, pointsSpent, mod, skillList } from "./rules.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
@@ -12,6 +12,7 @@ const SCHOOL = { abj: "Abjuration", con: "Conjuration", div: "Divination", enc: 
 
 export const defaultBuild = () => ({
   level: null, classUuid: "", subclassUuid: "", speciesUuid: "", backgroundUuid: "",
+  customBg: { name: "", description: "", mode: "2-1", abilities: ["", "", ""], skills: ["", ""], tool: "", featUuid: "", featName: "", gold: 50, gear: "" },
   abilities: { method: "standard", standard: {}, point: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, manual: {}, rolled: [], rollAssign: {} },
   spells: [], equipment: "gear", gold: "", apply: true,
 });
@@ -63,16 +64,62 @@ export function renderBackground(state, ctx) {
   const b = state.build ?? defaultBuild();
   const vm = ctx.build ?? {};
   const opts = vm.bgOpts ?? [];
-  if (!opts.length) return { main: `<h2 class="acc-title">Background</h2>${noRules("backgrounds")}`, side: "" };
+  const custom = b.backgroundUuid === "custom";
   const tiles = opts.map((o) => `
     <button type="button" class="acc-origin acc-bg ${o.uuid === vm.bgUuid ? "selected" : ""}" data-action="pick" data-field="build.backgroundUuid" data-value="${esc(o.uuid)}">
       <span class="acc-origin-name">${esc(o.name)}${vm.bgSuggested && o.name.toLowerCase() === vm.bgSuggested.toLowerCase() ? ' <i class="fa-solid fa-star" title="Suggested by your origin"></i>' : ""}</span><span class="acc-origin-meta">${esc(o.source)}</span>
-    </button>`).join("");
+    </button>`).join("") + `
+    <button type="button" class="acc-origin acc-bg acc-bg-custom ${custom ? "selected" : ""}" data-action="pick" data-field="build.backgroundUuid" data-value="custom">
+      <span class="acc-origin-name"><i class="fa-solid fa-pen-nib"></i> Custom background</span><span class="acc-origin-meta">Make your own</span>
+    </button>`;
   const main = `<h2 class="acc-title">Background</h2>
     ${vm.bgSuggested ? `<p class="acc-note">Your origin suggests <b>${esc(vm.bgSuggested)}</b> ★.</p>` : ""}
-    <div class="acc-origin-grid">${tiles}</div>`;
-  const side = `<h3>Background</h3><p>In the 2024 rules your background gives your ability score increases, an Origin feat, skill proficiencies and starting equipment. You choose the details (which abilities get +2 and +1, for example) when the character is created.</p>`;
+    ${opts.length ? "" : noRules("backgrounds")}
+    <div class="acc-origin-grid">${tiles}</div>
+    ${custom ? customBackgroundForm(b.customBg ?? defaultBuild().customBg, vm) : ""}`;
+  const side = custom
+    ? `<h3>Custom background</h3><p>Like the 2024 backgrounds, yours gives:</p><ul class="acc-list"><li>ability score increases: +2 and +1, or +1 to three abilities;</li><li>two skill proficiencies;</li><li>a tool proficiency;</li><li>an Origin feat;</li><li>starting equipment, or 50 GP to spend.</li></ul><p>When the character is created it becomes a background item on the sheet, and the increases, skills, tool, feat and gold are applied. Check the details with your GM.</p>`
+    : `<h3>Background</h3><p>In the 2024 rules your background gives your ability score increases, an Origin feat, skill proficiencies and starting equipment. You choose the details (which abilities get +2 and +1, for example) when the character is created. Nothing fits? Make a custom background.</p>`;
   return { main, side };
+}
+
+function customBackgroundForm(bg, vm) {
+  const abilitySel = (i, label) => `<label class="acc-cbg-field"><span>${label}</span><select name="build.customBg.abilities.${i}"><option value="">—</option>${ABILITY_KEYS.map((k) => `<option value="${k}" ${bg.abilities?.[i] === k ? "selected" : ""}>${ABILITY_LABEL[k]}</option>`).join("")}</select></label>`;
+  const skills = skillList();
+  const skillSel = (i) => `<select name="build.customBg.skills.${i}"><option value="">—</option>${skills.map(([k, l]) => `<option value="${k}" ${bg.skills?.[i] === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const three = bg.mode === "1-1-1";
+  const abilities = (bg.abilities ?? []).filter(Boolean);
+  const dupAb = new Set(abilities).size !== abilities.length;
+  const sk = (bg.skills ?? []).filter(Boolean);
+  const dupSk = new Set(sk).size !== sk.length;
+  const feats = vm.featOpts ?? [];
+  return `<div class="acc-cbg">
+    <label class="acc-label">Name</label>
+    <input type="text" name="build.customBg.name" value="${esc(bg.name)}" placeholder="Ex. Orgrimmar Gate Guard, Goblin Smuggler, Theramore Refugee">
+    <label class="acc-label">Description</label>
+    <textarea name="build.customBg.description" rows="3" placeholder="Who you were before adventuring, in a few sentences.">${esc(bg.description)}</textarea>
+    <div class="acc-label">Ability score increases</div>
+    <div class="acc-cbg-modes">
+      <label class="acc-choice-inline"><input type="radio" name="build.customBg.mode" value="2-1" ${three ? "" : "checked"}> +2 to one, +1 to another</label>
+      <label class="acc-choice-inline"><input type="radio" name="build.customBg.mode" value="1-1-1" ${three ? "checked" : ""}> +1 to three</label>
+    </div>
+    <div class="acc-cbg-row">${three ? abilitySel(0, "+1") + abilitySel(1, "+1") + abilitySel(2, "+1") : abilitySel(0, "+2") + abilitySel(1, "+1")}</div>
+    ${dupAb ? `<p class="acc-warn"><i class="fa-solid fa-circle-exclamation"></i> Pick a different ability for each increase.</p>` : ""}
+    <div class="acc-label">Skill proficiencies</div>
+    <div class="acc-cbg-row">${skillSel(0)}${skillSel(1)}</div>
+    ${dupSk ? `<p class="acc-warn"><i class="fa-solid fa-circle-exclamation"></i> Pick two different skills.</p>` : ""}
+    <label class="acc-label">Tool proficiency</label>
+    <input type="text" name="build.customBg.tool" value="${esc(bg.tool)}" placeholder="Ex. Thieves' Tools, Smith's Tools, a gaming set, a musical instrument">
+    <label class="acc-label">Origin feat</label>
+    ${feats.length
+      ? `<select name="build.customBg.featUuid"><option value="">— None —</option>${feats.map((f) => `<option value="${esc(f.uuid)}" ${bg.featUuid === f.uuid ? "selected" : ""}>${esc(f.name)} (${esc(f.source)})</option>`).join("")}</select>`
+      : `<input type="text" name="build.customBg.featName" value="${esc(bg.featName)}" placeholder="Ex. Alert, Lucky, Tough"><p class="acc-note">No Origin feats were found in your world or the SRD; the name is written into the background, and you add the feat on the sheet.</p>`}
+    <div class="acc-label">Starting equipment</div>
+    <div class="acc-cbg-row">
+      <label class="acc-cbg-field"><span>Gold (GP)</span><input type="number" min="0" name="build.customBg.gold" value="${esc(bg.gold ?? 50)}"></label>
+    </div>
+    <textarea name="build.customBg.gear" rows="2" placeholder="Gear your background brings, ex. a spear, a uniform, a horn. Written into the background; add the items on the sheet.">${esc(bg.gear)}</textarea>
+  </div>`;
 }
 
 /* ----------------------------- ability scores ---------------------------- */
@@ -147,10 +194,10 @@ export function renderSpells(state, ctx) {
   const nSp = opts.filter((s) => s.level > 0 && chosen.has(s.uuid)).length;
   const groups = [...byLevel.entries()].sort((a, b) => a[0] - b[0]).map(([lv, list]) => `
     <div class="acc-group"><div class="acc-group-title">${lv ? `Level ${lv}` : "Cantrips"}</div>
-      <div class="acc-spell-grid">${list.map((sp) => `<label class="acc-spell ${chosen.has(sp.uuid) ? "on" : ""}">
-        <input type="checkbox" data-action="spell" data-uuid="${esc(sp.uuid)}" ${chosen.has(sp.uuid) ? "checked" : ""}>
-        ${sp.img ? `<img src="${esc(sp.img)}" alt="">` : ""}<span class="acc-spell-name">${esc(sp.name)}${sp.recommended ? ' <i class="fa-solid fa-star" title="Recommended by the book for your specialization"></i>' : ""}</span>
-        <small>${esc(SCHOOL[sp.school] ?? "")}${sp.rank === 0 ? " · your world" : ""}</small></label>`).join("")}</div></div>`).join("");
+      <div class="acc-spell-grid">${list.map((sp) => `<button type="button" class="acc-spell ${chosen.has(sp.uuid) ? "on" : ""} ${b.viewSpell === sp.uuid ? "viewing" : ""}" data-action="spellView" data-uuid="${esc(sp.uuid)}" aria-pressed="${b.viewSpell === sp.uuid}">
+        <span class="acc-spell-check">${chosen.has(sp.uuid) ? '<i class="fa-solid fa-check"></i>' : ""}</span>
+        ${sp.img ? `<img src="${esc(sp.img)}" alt="">` : "<span></span>"}<span class="acc-spell-name">${esc(sp.name)}${sp.recommended ? ' <i class="fa-solid fa-star" title="Recommended by the book for your specialization"></i>' : ""}</span>
+        <small>${esc(SCHOOL[sp.school] ?? "")}${sp.rank === 0 ? " · your world" : ""}</small></button>`).join("")}</div></div>`).join("");
   const main = `<h2 class="acc-title">Spells</h2>
     <div class="acc-spell-head">
       <span>Cantrips <b>${nCan}</b>${vm.counts?.cantrips != null ? ` / ${vm.counts.cantrips}` : ""}</span>
@@ -159,8 +206,31 @@ export function renderSpells(state, ctx) {
       <button type="button" class="acc-btn acc-btn-small" data-action="spellClear">Clear</button>
     </div>
     ${groups}`;
-  const side = `<h3>Spells</h3><p>Choose the cantrips and spells your ${esc(c.base)} starts with${vm.counts?.cantrips != null || vm.counts?.spells != null ? "; the numbers come from your class" : ""}. Spells up to level ${vm.maxLevel} are shown.</p>
-    <p>★ marks the book's recommendations for a ${esc(state.spec)} ${esc(c.label)}. Spells your subclass always has prepared are added automatically.</p>`;
+  const help = `<p class="acc-note">★ marks the book's recommendations for a ${esc(state.spec)} ${esc(c.label)}. Spells your subclass always has prepared are added automatically. Spells up to level ${vm.maxLevel} are shown.</p>`;
+  const d = vm.spellDetail && vm.spellDetail.uuid === b.viewSpell ? vm.spellDetail : null;
+  let side;
+  if (d) {
+    const added = chosen.has(d.uuid);
+    const cantrip = d.level === 0;
+    const have = cantrip ? nCan : nSp;
+    const cap = cantrip ? vm.counts?.cantrips : vm.counts?.spells;
+    const full = !added && cap != null && have >= cap;
+    const rec = opts.find((o) => o.uuid === d.uuid)?.recommended;
+    const row = (label, value) => (value ? `<tr><th>${label}</th><td>${esc(value)}</td></tr>` : "");
+    side = `<div class="acc-spell-card">
+        <div class="acc-spell-card-head">${d.img ? `<img src="${esc(d.img)}" alt="">` : ""}<div><h3>${esc(d.name)}${rec ? ' <i class="fa-solid fa-star" title="Recommended by the book for your specialization"></i>' : ""}</h3>
+          <div class="acc-spell-card-sub">${cantrip ? `${esc(d.school)} cantrip` : `Level ${d.level} ${esc(d.school)}`}${d.ritual ? " (ritual)" : ""}</div></div></div>
+        <table class="acc-spell-facts">
+          ${row("Casting time", d.activation)}${row("Range", d.range)}${row("Duration", `${d.concentration ? "Concentration, " : ""}${d.duration}`)}${row("Components", `${d.components}${d.materials ? ` (${d.materials})` : ""}`)}
+        </table>
+        <div class="acc-spell-desc">${d.description || "<p><i>No description.</i></p>"}</div>
+        <button type="button" class="acc-btn acc-spell-add ${added ? "added" : ""}" data-action="spell" data-uuid="${esc(d.uuid)}">
+          ${added ? '<i class="fa-solid fa-minus"></i> Remove from my spells' : '<i class="fa-solid fa-plus"></i> Add to my spells'}</button>
+        ${full ? `<p class="acc-warn"><i class="fa-solid fa-circle-exclamation"></i> You already have ${have} of ${cap} ${cantrip ? "cantrips" : "spells"}. Remove one first, or check with your GM.</p>` : ""}
+      </div>${help}`;
+  } else {
+    side = `<h3>Spells</h3><p>Click a spell to see what it does, then add it to your list. Choose the cantrips and spells your ${esc(c.base)} starts with${vm.counts?.cantrips != null || vm.counts?.spells != null ? "; the numbers come from your class" : ""}.</p>${help}`;
+  }
   return { main, side };
 }
 
@@ -171,7 +241,7 @@ export function renderEquipment(state, ctx) {
   const vm = ctx.build ?? {};
   const main = `<h2 class="acc-title">Equipment</h2>
     <label class="acc-choice ${b.equipment !== "gold" ? "selected" : ""}"><input type="radio" name="build.equipment" value="gear" ${b.equipment !== "gold" ? "checked" : ""}>
-      <span><b>Starting equipment</b><br><small>Take the gear your class${vm.bgUuid ? " and background" : ""} start with. Where you get a choice, the first option is taken; swap items on the sheet anytime.</small></span></label>
+      <span><b>Starting equipment</b><br><small>Take the gear your class${vm.bgUuid === "custom" ? ` starts with, plus your custom background's ${Number(b.customBg?.gold) || 0} GP` : vm.bgUuid ? " and background start with" : " starts with"}. Where you get a choice, the first option is taken; swap items on the sheet anytime.</small></span></label>
     <label class="acc-choice ${b.equipment === "gold" ? "selected" : ""}"><input type="radio" name="build.equipment" value="gold" ${b.equipment === "gold" ? "checked" : ""}>
       <span><b>Starting gold</b><br><small>Buy your own gear instead.</small>
       <input type="number" min="0" name="build.gold" value="${esc(b.gold || vm.wealth || 100)}"> gp</span></label>`;
@@ -190,7 +260,7 @@ export function buildSummaryRows(state, ctx) {
   return [
     ["Level", c ? `${b.level ?? (c.hero ? 3 : 1)} ${c.base}` : ""],
     ["Subclass", vm.subUuid && vm.subUuid !== "none" ? name(vm.subOpts, vm.subUuid) : "Choose later"],
-    ["Background", name(vm.bgOpts, vm.bgUuid)],
+    ["Background", vm.bgUuid === "custom" ? `${b.customBg?.name || "Custom background"} (custom)` : name(vm.bgOpts, vm.bgUuid)],
     ["Rules species", name(vm.speciesOpts, vm.speciesUuid) || (SPECIES[state.species] ? "Add later" : "")],
     ["Ability scores", ABILITY_KEYS.every((k) => scores[k]) ? ABILITY_KEYS.map((k) => `${k.toUpperCase()} ${scores[k]}`).join(" · ") : ""],
     ["Spells", vm.maxLevel >= 0 ? `${(b.spells ?? []).length} chosen` : "—"],

@@ -87,7 +87,7 @@ function stepDone(state, id) {
     case "origin": return !!state.origin && (state.origin !== "custom" || !!String(state.customOrigin?.name ?? "").trim());
     case "identity": return !!String(state.identity?.name ?? "").trim();
     case "level": return !!state.build?.level;
-    case "background": return !!state.build?.backgroundUuid;
+    case "background": return state.build?.backgroundUuid === "custom" ? !!String(state.build?.customBg?.name ?? "").trim() : !!state.build?.backgroundUuid;
     case "abilities": { const sc = finalScores(state.build?.abilities); return ABILITY_KEYS.every((k) => sc[k]); }
     case "spells": return !!state.build?.spells?.length;
     case "equipment": return !!state.build?.equipmentChosen;

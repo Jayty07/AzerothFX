@@ -28,6 +28,7 @@ export async function prepareBuild(d) {
       || subOpts.find((o) => key(o.name) === key(c.label))?.uuid || "none";
   }
   const bgOpts = dedupe(rules.byType("background"));
+  const featOpts = dedupe(rules.byType("feat"));
   const bgSuggested = selectedOrigin(d)?.background ?? "";
   const bgUuid = b.backgroundUuid || bgOpts.find((o) => key(o.name) === key(bgSuggested))?.uuid || "";
   const speciesOpts = dedupe(rules.byType("race"));
@@ -48,7 +49,7 @@ export async function prepareBuild(d) {
     if ((o.kind === "subclass" && subName && key(o.name) === key(subName)) || (o.kind === "class" && o.wowClass === wow)) coming.push({ name: it.name, level: o.level, from: o.name });
   }
   coming.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
-  return { level, classOpts, classUuid, subOpts, subUuid, guide, bgOpts, bgSuggested, bgUuid, speciesOpts, speciesUuid, spellOpts, recommended, counts, maxLevel, coming };
+  return { level, classOpts, classUuid, subOpts, subUuid, guide, bgOpts, bgSuggested, bgUuid, featOpts, speciesOpts, speciesUuid, spellOpts, recommended, counts, maxLevel, coming };
 }
 
 /* ------------------------------ building ------------------------------- */
@@ -135,6 +136,55 @@ async function startingGear(doc) {
   return { items, currency };
 }
 
+const escH = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ABBR = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
+
+/** The increases a custom background gives: { str: 2, dex: 1 } or { str: 1, con: 1, wis: 1 }. */
+export function customIncreases(bg = {}) {
+  const picks = (bg.abilities ?? []).filter((k, i, a) => k && ABBR[k] && a.indexOf(k) === i);
+  const out = {};
+  if (bg.mode === "1-1-1") picks.slice(0, 3).forEach((k) => { out[k] = 1; });
+  else { if (picks[0]) out[picks[0]] = 2; if (picks[1]) out[picks[1]] = 1; }
+  return out;
+}
+
+/** A custom background: a background item on the sheet, plus its increases, skills, tool, Origin feat and gold. */
+export async function addCustomBackground(actor, bg, equipment, vm) {
+  const inc = customIncreases(bg);
+  const skills = (bg.skills ?? []).filter((k, i, a) => k && a.indexOf(k) === i);
+  const skillName = (k) => { try { return game.i18n.localize(CONFIG.DND5E.skills[k].label); } catch { return k; } };
+  const feat = (vm.featOpts ?? []).find((f) => f.uuid === bg.featUuid);
+  const featName = feat?.name || String(bg.featName ?? "").trim();
+  const lines = [
+    Object.keys(inc).length ? `<b>Ability scores:</b> ${Object.entries(inc).map(([k, n]) => `+${n} ${ABBR[k]}`).join(", ")}` : "",
+    skills.length ? `<b>Skill proficiencies:</b> ${skills.map(skillName).join(", ")}` : "",
+    bg.tool ? `<b>Tool proficiency:</b> ${escH(bg.tool)}` : "",
+    featName ? `<b>Origin feat:</b> ${escH(featName)}` : "",
+    bg.gear || bg.gold ? `<b>Equipment:</b> ${[escH(bg.gear), bg.gold ? `${Number(bg.gold) || 0} GP` : ""].filter(Boolean).join("; ")}` : "",
+  ].filter(Boolean).map((l) => `<p>${l}</p>`).join("");
+  const story = String(bg.description ?? "").trim().split(/\n{2,}/).map((p) => `<p>${escH(p).replace(/\n/g, "<br>")}</p>`).join("");
+  await actor.createEmbeddedDocuments("Item", [{
+    name: String(bg.name ?? "").trim() || "Custom Background", type: "background", img: "icons/svg/book.svg",
+    system: { description: { value: `${story}${lines}` } },
+    flags: { "azeroth-character-creator": { customBackground: true } },
+  }]);
+  const upd = {};
+  for (const [k, n] of Object.entries(inc)) upd[`system.abilities.${k}.value`] = Math.min(20, Number(actor.system?.abilities?.[k]?.value ?? 10) + n);
+  for (const k of skills) if (Number(actor.system?.skills?.[k]?.value ?? 0) < 1) upd[`system.skills.${k}.value`] = 1;
+  // a tool the system knows ("Thieves' Tools" → thief) becomes a proficiency; any other stays in the description
+  const toolKey = (() => {
+    const want = key(bg.tool).replace(/[^a-z]/g, "");
+    if (!want) return null;
+    const ids = Object.keys(CONFIG.DND5E?.toolIds ?? {});
+    const ALIAS = { navg: "navigator", thief: "thiev" };
+    return ids.find((id) => want.includes(id) || want.startsWith(ALIAS[id] ?? id.slice(0, 4))) ?? null;
+  })();
+  if (toolKey) upd[`system.tools.${toolKey}.value`] = 1;
+  if (equipment !== "gold" && Number(bg.gold)) upd["system.currency.gp"] = Number(actor.system?.currency?.gp ?? 0) + Number(bg.gold);
+  if (Object.keys(upd).length) { try { await actor.update(upd); } catch (e) { console.warn("azeroth-character-creator | custom background", e); } }
+  if (feat?.uuid && !actor.items.some((i) => key(i.name) === key(feat.name))) await addItem(actor, feat.uuid);
+}
+
 /**
  * Build the character: scores, species, background, class (and its level-ups), subclass, spells, gear.
  * Each item goes through dnd5e's advancement windows for the player's choices.
@@ -155,7 +205,8 @@ export async function buildCharacter(actor, draft) {
 
   try {
     if (vm.speciesUuid && vm.speciesUuid !== "none" && !actor.items.some((i) => i.type === "race")) await addItem(actor, vm.speciesUuid);
-    if (vm.bgUuid && !actor.items.some((i) => i.type === "background")) await addItem(actor, vm.bgUuid);
+    if (vm.bgUuid === "custom") { if (!actor.items.some((i) => i.type === "background")) await addCustomBackground(actor, b.customBg ?? {}, b.equipment, vm); }
+    else if (vm.bgUuid && !actor.items.some((i) => i.type === "background")) await addItem(actor, vm.bgUuid);
     let cls = actor.items.find((i) => i.type === "class" && slug(i.name) === slug(c.base));
     if (!cls && vm.classUuid) cls = await addItem(actor, vm.classUuid);
     cls = actor.items.find((i) => i.type === "class" && slug(i.name) === slug(c.base)) ?? cls;
@@ -185,7 +236,7 @@ export async function buildCharacter(actor, draft) {
     // starting equipment (skipped if the system already handed out gear)
     if (b.equipment !== "gold" && !actor.items.some((i) => ["weapon", "equipment", "consumable", "tool", "loot", "container"].includes(i.type))) {
       const gear = { items: [], currency: {} };
-      for (const uuid of [vm.classUuid, vm.bgUuid]) {
+      for (const uuid of [vm.classUuid, vm.bgUuid === "custom" ? null : vm.bgUuid].filter(Boolean)) {
         const got = await sourceData(uuid);
         const g = await startingGear(got?.src);
         gear.items.push(...g.items);
