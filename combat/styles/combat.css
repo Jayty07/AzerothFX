@@ -222,3 +222,56 @@ body.azc-targeting #board { cursor: none; }
 @keyframes azc-drop { from { opacity: 0; transform: translate(-50%, -14px); } }
 @keyframes azc-rise { from { opacity: 0; transform: translate(-50%, 14px); } }
 @keyframes azc-pulse { 50% { opacity: 0.4; } }
+
+/* ------------------------------ attack prompt ------------------------------ */
+.azc-atk { width: 400px; }
+.azc-atk-reasons { list-style: none; margin: 8px 0 2px; padding: 6px 10px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 209, 0, 0.14); border-radius: 4px; font-size: 13px; text-align: left; }
+.azc-atk-reasons li { line-height: 1.5; }
+.azc-atk-reasons .azc-adv { color: #1eff00; }
+.azc-atk-reasons .azc-dis { color: #ff6a50; }
+.azc-atk-note { font-size: 12px; color: var(--azc-muted); font-style: italic; margin-bottom: 2px; }
+.azc-atk-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+.azc-atk-mode {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; height: auto; padding: 8px 4px 7px; line-height: 1.1;
+  font-family: var(--azc-title); font-size: 15px; color: var(--azc-muted);
+  background: linear-gradient(180deg, #2a221a, #120e0a); border: 1px solid var(--azc-gold-dim); border-radius: 4px; cursor: pointer;
+}
+.azc-atk-mode i { font-size: 18px; }
+.azc-atk-mode em { font-family: var(--azc-body); font-size: 10px; font-style: normal; color: var(--azc-gold-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.azc-atk-mode:hover { color: var(--azc-ink); border-color: var(--azc-gold-2); }
+.azc-atk-mode.on { color: #fff; border-color: var(--azc-gold); box-shadow: 0 0 0 1px #000, 0 0 10px rgba(255, 209, 0, 0.4), inset 0 0 12px rgba(255, 209, 0, 0.12); }
+.azc-atk-mode[data-mode="advantage"].on { color: #1eff00; }
+.azc-atk-mode[data-mode="disadvantage"].on { color: #ff6a50; }
+.azc-atk-bonus-label { display: flex; align-items: center; gap: 8px; font-family: var(--azc-title); font-size: 15px; color: var(--azc-gold); }
+.azc-atk-bonus-label .azc-popup-input { flex: 1; margin: 0; }
+.azc-atk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; justify-content: center; }
+.azc-chip { flex: none; width: auto; height: 22px; line-height: 20px; padding: 0 8px; font-size: 12px; color: var(--azc-ink); background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 209, 0, 0.25); border-radius: 11px; cursor: pointer; }
+.azc-chip:hover { border-color: var(--azc-gold); color: var(--azc-gold); }
+.azc-atk-err { color: #ff6a50; font-size: 12px; margin-top: 4px; }
+.azc-atk-all { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--azc-muted); }
+.azc-atk-keys { margin-top: 6px; font-size: 11px; color: var(--azc-muted); opacity: 0.8; }
+
+/* ------------------------------ buff bar ------------------------------ */
+.azc-buffs { position: fixed; top: 12px; right: calc(var(--sidebar-width, 300px) + 24px); z-index: 65; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.azc-buffs[hidden] { display: none; }
+.azc-buff-row { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 5px; max-width: 420px; }
+.azc-buff { position: relative; width: 34px; height: 34px; pointer-events: auto; cursor: context-menu; }
+.azc-buff img { width: 100%; height: 100%; object-fit: cover; border: 1px solid #000; border-radius: 3px; box-shadow: 0 0 0 1px var(--azc-gold-dim), 0 2px 4px rgba(0, 0, 0, 0.7); background: #000; }
+.azc-buff-row.debuffs .azc-buff { width: 40px; height: 40px; }
+.azc-buff.debuff img { box-shadow: 0 0 0 2px #c8321f, 0 0 8px rgba(200, 50, 31, 0.55); }
+.azc-buff-time { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font: 600 11px/1 var(--azc-body); color: var(--azc-gold); text-shadow: 0 0 2px #000, 0 1px 1px #000; white-space: nowrap; }
+.azc-buff-row.debuffs { margin-top: 12px; }
+.azc-buff:hover img { filter: brightness(1.25); }
+.azc-buff-tip { max-width: 260px; font-family: var(--azc-body); text-align: left; }
+.azc-buff-tip b { font-family: var(--azc-title); font-size: 16px; font-weight: normal; }
+.azc-buff-tip b.buff { color: #1eff00; }
+.azc-buff-tip b.debuff { color: #ff6a50; }
+.azc-buff-tip p { margin: 3px 0 0; font-size: 12px; line-height: 1.35; }
+.azc-buff-tip .src { color: var(--azc-muted); }
+.azc-buff-tip .time { color: var(--azc-gold); }
+.azc-buff-tip .hint { color: var(--azc-muted); font-style: italic; }
+
+/* effect names in the combat log */
+.azc-fx-name { color: #1eff00; }
+.azc-fx-name.debuff { color: #ff6a50; }
+.azc-log-fade .azc-log-body { color: var(--azc-muted); font-style: italic; }

@@ -71,9 +71,9 @@ Hooks.once("init", () => {
   for (const [key, label] of Object.entries(SOUND_KEYS)) {
     reg(`sound-${key.replace(/\./g, "-")}`, {
       name: `Sound — ${label}`,
-      hint: "An audio file, or a Sequencer database path from a sound library. Leave blank for silence.",
+      hint: "A built-in sound is set by default. Pick any audio file (or a Sequencer database path) to replace it, or clear the box for silence.",
       type: String,
-      default: "",
+      default: `modules/${MODULE_ID}/sounds/${key.replace(/\./g, "-")}.ogg`,
       filePicker: "audio",
     });
   }
@@ -87,9 +87,8 @@ Hooks.once("ready", () => {
   injectAuraStyles();
   registerAuraHooks();
 
-  if (!game.modules.get("sequencer")?.active) {
-    ui.notifications.error("Azeroth FX needs the Sequencer module. Install and enable it.");
-    return;
+  if (!game.modules.get("sequencer")?.active && game.user.isGM) {
+    ui.notifications.warn("Azeroth FX: Sequencer isn't active, so only sounds will play. Enable Sequencer (and JB2A) for the animations.");
   }
 
   // dnd5e 5.x and 6.x

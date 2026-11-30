@@ -101,9 +101,11 @@ The **Status auras** setting chooses Automatic, Token Magic FX, Built-in halo or
 
 ## Sounds
 
-The module ships with no audio. In **Configure Settings → Azeroth FX** there is a file picker for each of the 26 sound categories: weapon swings, each damage type, bow, crossbow, gun, thrown, miss, crit, heal, and each spell element. Point them at audio files in your Forge asset library, or at Sequencer database paths from a sound library module.
+Every attack has a sound out of the box: a swing or release, then the hit (by damage type) or a miss, then a crit sting. Spells play their element (fire, frost, fel, holy, void and the rest) and heals play a chime. The 26 built-in sounds were synthesized for this module (`tools/make_sounds.py`), so they're original and free to use.
 
-Free options include sound-effect library modules for Sequencer on the Foundry package list, and royalty-free sites such as freesound.org. Use sounds you have the rights to; don't rip audio from the game.
+In **Configure Settings → Azeroth FX** each sound category has a file picker, set to its built-in sound. Replace any of them with a file from your Forge asset library or a Sequencer database path from a sound library, or clear the box for silence. Use sounds you have the rights to; don't rip audio from the game.
+
+Sounds still play when Sequencer is off, or when the attacker has no token on the scene; only the animations need Sequencer.
 
 ## Swapping animations
 

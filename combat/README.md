@@ -45,12 +45,56 @@ The effects from these actions clean themselves up at the right time: Dash and D
 
 After targets are confirmed, the module uses the item normally (spell slots, uses, ammo and the dnd5e chat card), then:
 
-- **Attacks** are rolled per target and compared with each target's AC. On a hit, damage is rolled (doubled dice on a crit) and applied.
+- **Attacks.** First a popup asks how to roll: **Advantage**, **Normal** or **Disadvantage**, plus an optional **modifier** (+2, 1d4, -1, with quick buttons for +1d4 Bless and -1d4 Bane). The option the rules suggest is pre-selected, with the reasons listed:
+  - the target is Prone, Restrained, Stunned, Paralyzed, Blinded, Unconscious, Invisible or Dodging;
+  - the attacker is Poisoned, Frightened, Blinded, Prone, Restrained, Invisible or Hidden;
+  - the attacker is being Helped;
+  - long range;
+  - a ranged attack with an enemy next to the attacker.
+
+  Keys: A / N / D to pick, Enter to attack, Esc to cancel. Cancelling spends nothing. With several targets you can apply one choice to all of them.
+
+  Each attack is then rolled per target and compared with its AC. On a hit, damage is rolled (doubled dice on a crit) and applied. The choice shows in the roll's formula and in the combat log. A Help action is used up by the attack it helps.
 - **Saving throws.** Damage is rolled once and each target's owner rolls the save against the DC. A success applies the spell's on-save rule (usually half).
 - **Damage and healing activities** are rolled and applied to every target.
+- **Buffs and debuffs.** The ability's effects go on the right creatures:
+  - attacks: on a hit;
+  - saves: on a failed save (or on a success too, when the effect is marked to apply on a save);
+  - heals and buffs: on every target, or on yourself.
 - **Combat log.** A WoW-style chat card lists the outcomes ("CRITICAL HIT Thrall (24 vs AC 18) for 19 slashing damage").
 
 Damage to creatures a player doesn't own is applied by the GM's client, so a GM must be logged in.
+
+## Buffs and debuffs: how they come off
+
+**Automatically.** The active GM's client removes each effect when it runs out and posts "Bless fades from Thrall" to chat:
+
+| How long it lasts | When it comes off |
+| --- | --- |
+| Rounds, or minutes/hours in combat ("1 minute" = 10 rounds) | At the start of the turn where its time runs out |
+| Minutes or hours out of combat | When world time passes the end (advancing time or a rest that advances time) |
+| "Until the end of your turn" | At the end of the caster's current turn |
+| "Until the start / end of your next turn" | At that point in the caster's next turn |
+| "Until the end of its next turn" | At the end of the affected creature's next turn |
+| "Repeat the save at the end of each of its turns" | At the end of each of the creature's turns, its owner rolls the save; a success removes it |
+| Concentration | When the caster stops concentrating on that spell (also linked through dnd5e) |
+| Turn-based effects when combat ends | When the encounter is deleted |
+
+**By hand.** The buff bar at the top right shows your selected character's effects. Buffs have gold borders and debuffs red; each shows its time left (8r = 8 rounds, 45s, turn, save, conc). Hover for details. **Right-click** an icon (or double-click it) and confirm to remove it. Anyone can cancel their own buffs. Who can remove debuffs is a setting: owners and the GM, or only the GM.
+
+Book abilities imported with the Azeroth Book Importer come with these effects already built from their text.
+
+## Chat theme
+
+The chat log and message box get a World of Warcraft look:
+- dark stone frames with gold trim;
+- speakers' names in their WoW class color, in [brackets];
+- WoW's colors for whispers (pink), emotes (orange) and out-of-character talk (blue);
+- gold dice totals, with crits in green and fumbles in red;
+- dnd5e chat cards with red-and-gold buttons;
+- a dark message box with a gold caret.
+
+It's a per-player setting, **World of Warcraft chat theme**, and it's on by default.
 
 ## Reactions and procs
 
@@ -65,12 +109,15 @@ Each creature gets one reaction per round. Stunned, paralyzed, unconscious and o
 Everything is in **Configure Settings → Azeroth Combat**:
 
 - automation toggles and the GM auto-rolling NPC saves;
+- **Ask how to roll each attack**: for player characters (default), for everyone, or off (the suggestion is used without asking);
+- **Apply buffs and debuffs automatically**, and **who can remove debuffs by hand**;
+- the buff bar and the chat theme (per player);
 - reactions, opportunity attacks and the prompt timeout;
 - replacing the character sheet with the Spellbook for players;
 - the action bar's height above the bottom of the screen, the stance on/off switch, and the weapon icon angle;
 - interface volume, and a file picker for each sound (ready stances, hover, select, unselect, place, confirm, cancel, spellbook, click).
 
-The module ships with no audio; point the pickers at sounds you have the rights to.
+Built-in interface sounds are set by default. They were made for this module, so they're free to use. Pick any other file to replace one, or clear its box for silence.
 
 The **book icon** in every actor sheet's header opens the Spellbook.
 

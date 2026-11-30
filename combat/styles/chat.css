@@ -1,0 +1,137 @@
+/* Azeroth Combat — World of Warcraft chat theme (body.azc-wow-chat; client setting) */
+
+body.azc-wow-chat {
+  --azc-chat-bg: linear-gradient(180deg, rgba(34, 28, 21, 0.97), rgba(16, 13, 10, 0.97));
+  --azc-chat-edge: #7a6220;
+}
+
+/* the panel */
+body.azc-wow-chat #chat,
+body.azc-wow-chat #sidebar .chat-sidebar {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 209, 0, 0.07), transparent 60%),
+    linear-gradient(180deg, #1c1712, #0e0b08);
+}
+body.azc-wow-chat #chat-log,
+body.azc-wow-chat .chat-log {
+  scrollbar-color: var(--azc-gold-dim) #0b0907;
+}
+
+/* each message: a stone frame with gold trim */
+body.azc-wow-chat .chat-message {
+  position: relative;
+  margin: 6px 4px;
+  padding: 6px 9px 7px;
+  font-family: var(--azc-body);
+  color: var(--azc-ink);
+  background: var(--azc-chat-bg);
+  border: 1px solid var(--azc-chat-edge);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255, 209, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+body.azc-wow-chat .chat-message::before {
+  /* gold corner studs */
+  content: ""; position: absolute; inset: -1px; pointer-events: none; border-radius: 4px;
+  background:
+    radial-gradient(circle at 0 0, var(--azc-gold-2) 0 2px, transparent 3px),
+    radial-gradient(circle at 100% 0, var(--azc-gold-2) 0 2px, transparent 3px),
+    radial-gradient(circle at 0 100%, var(--azc-gold-2) 0 2px, transparent 3px),
+    radial-gradient(circle at 100% 100%, var(--azc-gold-2) 0 2px, transparent 3px);
+}
+body.azc-wow-chat .chat-message .message-header { border-bottom: 1px solid rgba(255, 209, 0, 0.14); padding-bottom: 3px; margin-bottom: 4px; }
+body.azc-wow-chat .chat-message .message-sender {
+  font-family: var(--azc-title); font-size: 17px; font-weight: normal; letter-spacing: 0.02em;
+  color: var(--azc-name, var(--azc-gold));
+  text-shadow: 0 1px 2px #000;
+}
+body.azc-wow-chat .chat-message .message-sender::before { content: "["; color: var(--azc-name, var(--azc-gold)); opacity: 0.75; }
+body.azc-wow-chat .chat-message .message-sender::after { content: "]"; color: var(--azc-name, var(--azc-gold)); opacity: 0.75; }
+body.azc-wow-chat .chat-message .message-metadata,
+body.azc-wow-chat .chat-message .message-timestamp { color: var(--azc-muted); font-size: 11px; }
+body.azc-wow-chat .chat-message .message-content { color: var(--azc-ink); font-size: 13.5px; line-height: 1.45; }
+body.azc-wow-chat .chat-message .message-content a { color: var(--azc-gold); }
+body.azc-wow-chat .chat-message .message-content a.content-link,
+body.azc-wow-chat .chat-message .message-content a.inline-roll {
+  /* WoW item links */
+  background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 209, 0, 0.25); color: #ff8000;
+}
+body.azc-wow-chat .chat-message .message-content a.content-link i { color: inherit; }
+
+/* WoW chat colors */
+body.azc-wow-chat .chat-message.azc-msg-ic .message-content { color: #ffffff; }
+body.azc-wow-chat .chat-message.azc-msg-whisper,
+body.azc-wow-chat .chat-message.whisper { border-color: #a8509f; background: linear-gradient(180deg, rgba(48, 20, 46, 0.96), rgba(18, 8, 18, 0.96)); }
+body.azc-wow-chat .chat-message.azc-msg-whisper .message-content { color: #ff80ff; }
+body.azc-wow-chat .chat-message .whisper-to { color: #ff80ff; font-style: normal; }
+body.azc-wow-chat .chat-message.azc-msg-emote .message-content { color: #ff8040; font-style: italic; }
+body.azc-wow-chat .chat-message.azc-msg-ooc .message-content { color: #40c0ff; }
+body.azc-wow-chat .chat-message.blind { border-color: #555; }
+
+/* dice */
+body.azc-wow-chat .chat-message .dice-roll .dice-formula,
+body.azc-wow-chat .chat-message .dice-roll .dice-total {
+  background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 209, 0, 0.3); color: var(--azc-ink); box-shadow: none;
+}
+body.azc-wow-chat .chat-message .dice-roll .dice-total {
+  font-family: var(--azc-title); font-size: 22px; color: var(--azc-gold); text-shadow: 0 0 8px rgba(255, 209, 0, 0.35), 0 1px 1px #000;
+}
+body.azc-wow-chat .chat-message .dice-total.critical,
+body.azc-wow-chat .chat-message .dice-roll .critical { color: #1eff00 !important; text-shadow: 0 0 8px rgba(30, 255, 0, 0.4), 0 1px 1px #000; }
+body.azc-wow-chat .chat-message .dice-total.fumble,
+body.azc-wow-chat .chat-message .dice-roll .fumble { color: #ff3b2f !important; }
+body.azc-wow-chat .chat-message .dice-tooltip { background: rgba(0, 0, 0, 0.35); }
+body.azc-wow-chat .chat-message .dice-tooltip .part-formula,
+body.azc-wow-chat .chat-message .dice-tooltip .part-total { color: var(--azc-muted); }
+
+/* dnd5e chat cards */
+body.azc-wow-chat .chat-message .dnd5e2.chat-card,
+body.azc-wow-chat .chat-message .chat-card {
+  --dnd5e-color-parchment: transparent;
+  color: var(--azc-ink);
+}
+body.azc-wow-chat .chat-message .chat-card .card-header,
+body.azc-wow-chat .chat-message .dnd5e2.chat-card .card-header {
+  background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 209, 0, 0.18); border-radius: 3px;
+}
+body.azc-wow-chat .chat-message .chat-card .card-header .title,
+body.azc-wow-chat .chat-message .chat-card .card-header h3 { font-family: var(--azc-title); color: var(--azc-gold); }
+body.azc-wow-chat .chat-message .chat-card .card-header .subtitle { color: var(--azc-muted); }
+body.azc-wow-chat .chat-message .chat-card .card-content,
+body.azc-wow-chat .chat-message .chat-card .details { color: var(--azc-ink); }
+body.azc-wow-chat .chat-message .chat-card .card-buttons button,
+body.azc-wow-chat .chat-message .chat-card button {
+  font-family: var(--azc-title); letter-spacing: 0.03em; color: var(--azc-gold);
+  background: linear-gradient(180deg, #8b1a10, #4a0d07); border: 1px solid #c9a227; border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 2px #000;
+}
+body.azc-wow-chat .chat-message .chat-card button:hover { background: linear-gradient(180deg, #b52a1b, #6a140b); color: #fff2a8; }
+body.azc-wow-chat .chat-message .chat-card .card-footer,
+body.azc-wow-chat .chat-message .chat-card .pills .pill { background: rgba(0, 0, 0, 0.4); color: var(--azc-muted); border-color: rgba(255, 209, 0, 0.2); }
+
+/* Azeroth Combat's own combat log sits flush inside the frame */
+body.azc-wow-chat .chat-message .azc-log { border: none; box-shadow: none; background: transparent; padding: 0; }
+
+/* the message box */
+body.azc-wow-chat #chat-message,
+body.azc-wow-chat .chat-form textarea {
+  font-family: var(--azc-body); font-size: 14px; color: #fff;
+  background: linear-gradient(180deg, rgba(10, 8, 6, 0.96), rgba(26, 21, 15, 0.96));
+  border: 1px solid var(--azc-gold-dim); border-radius: 4px;
+  box-shadow: 0 0 0 1px #000, inset 0 0 8px rgba(0, 0, 0, 0.8);
+  caret-color: var(--azc-gold);
+}
+body.azc-wow-chat #chat-message::placeholder { color: var(--azc-muted); font-style: italic; }
+body.azc-wow-chat #chat-message:focus { border-color: var(--azc-gold); box-shadow: 0 0 0 1px #000, 0 0 10px rgba(255, 209, 0, 0.3), inset 0 0 8px rgba(0, 0, 0, 0.8); outline: none; }
+body.azc-wow-chat #chat-controls,
+body.azc-wow-chat #roll-privacy,
+body.azc-wow-chat .chat-form .roll-type-select { color: var(--azc-muted); }
+body.azc-wow-chat #chat-controls button,
+body.azc-wow-chat #roll-privacy button,
+body.azc-wow-chat #chat-controls .control-buttons a {
+  color: var(--azc-gold-2); background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 209, 0, 0.2);
+}
+body.azc-wow-chat #roll-privacy button.active,
+body.azc-wow-chat #roll-privacy button[aria-pressed="true"] { color: var(--azc-gold); border-color: var(--azc-gold); box-shadow: 0 0 6px rgba(255, 209, 0, 0.35); }
+
+/* pop-up chat notifications over the canvas (v13, sidebar collapsed) */
+body.azc-wow-chat #chat-notifications .chat-message { backdrop-filter: none; }
