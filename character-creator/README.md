@@ -106,3 +106,8 @@ When you press **Create** with "Build the sheet now" ticked:
 4. WoW class features from the Book Importer arrive at their levels.
 
 Rules come from your world first (anything you imported) and then the dnd5e system's SRD compendiums.
+
+
+## Combat preview by specialization
+
+The class page's combat preview plays your specialization's signature moves. All 39 specializations have their own set: Fury dual-wields, Protection fights with sword and shield, Survival uses a spear and bombs, Restoration heals, and so on. Pick a specialization to watch its moves; the spec's role (Tank, Healer, Damage, Support) and a one-line summary appear under the buttons. "Watch on the battlefield" plays the same set with Azeroth FX.

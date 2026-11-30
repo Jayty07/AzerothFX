@@ -75,7 +75,7 @@ export function speciesFaction(speciesKey, option = "") {
 export const ELEMENT_COLORS = {
   physical: "#e6e6e6", fire: "#ff7a1a", frost: "#6fd0ff", arcane: "#c77dff", shadow: "#8a4dff", void: "#7b3fe0",
   holy: "#ffe680", nature: "#6fe36f", lightning: "#7ec8ff", fel: "#7dff3a", unholy: "#a6e35a", lunar: "#d8ecff",
-  chi: "#3ff3c0", draconic: "#ffb347", heal: "#9dffb0",
+  chi: "#3ff3c0", draconic: "#ffb347", heal: "#9dffb0", blood: "#d42a3c",
 };
 
 /**
@@ -135,13 +135,6 @@ export const CLASSES = {
       { label: "Flash Heal", style: "heal", heal: "holy", element: "holy" },
       { label: "Holy Nova", style: "burst", school: "holy", element: "holy" },
     ],
-    specBeats: {
-      Shadow: [
-        { label: "Mind Blast", style: "projectile", school: "void", element: "void" },
-        { label: "Shadow Word: Pain", style: "burst", school: "shadow", element: "shadow" },
-        { label: "Vampiric Embrace", style: "heal", heal: "shadow", element: "void" },
-      ],
-    },
   },
   shaman: {
     base: "Barbarian", subLevel: 3,
@@ -162,18 +155,6 @@ export const CLASSES = {
       { label: "Fireball", style: "projectile", school: "fire", element: "fire" },
       { label: "Arcane Explosion", style: "burst", school: "arcane", element: "arcane" },
     ],
-    specBeats: {
-      Fire: [
-        { label: "Fireball", style: "projectile", school: "fire", element: "fire" },
-        { label: "Pyroblast", style: "projectile", school: "fire", element: "fire" },
-        { label: "Flamestrike", style: "burst", school: "fire", element: "fire" },
-      ],
-      Arcane: [
-        { label: "Arcane Missiles", style: "projectile", school: "arcane", element: "arcane" },
-        { label: "Arcane Blast", style: "projectile", school: "arcane", element: "arcane" },
-        { label: "Arcane Explosion", style: "burst", school: "arcane", element: "arcane" },
-      ],
-    },
   },
   warlock: {
     base: "Warlock", subLevel: 3,
@@ -204,18 +185,6 @@ export const CLASSES = {
       { label: "Wrath", style: "projectile", school: "nature", element: "nature" },
       { label: "Rejuvenation", style: "heal", heal: "nature", element: "nature" },
     ],
-    specBeats: {
-      Feral: [
-        { label: "Shred", style: "melee", weapon: "claw", dmg: "slashing", element: "physical" },
-        { label: "Ferocious Bite (critical hit)", style: "melee", weapon: "bite", dmg: "piercing", element: "physical", crit: true, critStyle: "none" },
-        { label: "Moonfire", style: "burst", school: "lunar", element: "lunar" },
-      ],
-      Guardian: [
-        { label: "Mangle", style: "melee", weapon: "bite", dmg: "piercing", element: "physical" },
-        { label: "Thrash", style: "melee", weapon: "claw", dmg: "slashing", element: "physical" },
-        { label: "Frenzied Regeneration", style: "heal", heal: "nature", element: "nature" },
-      ],
-    },
   },
   deathKnight: {
     base: "Paladin", subLevel: 1,
@@ -237,13 +206,6 @@ export const CLASSES = {
       { label: "Eye Beam", style: "projectile", school: "fel", element: "fel" },
       { label: "Metamorphosis", style: "buff", school: "fel", element: "fel" },
     ],
-    specBeats: {
-      Vengeance: [
-        { label: "Soul Cleave", style: "melee", weapon: "warglaive", dmg: "slashing", extra: "fel", hue: 100, element: "fel" },
-        { label: "Throw Glaive", style: "ranged", weapon: "warglaive", extra: "fel", hue: 100, element: "fel" },
-        { label: "Demon Spikes", style: "buff", school: "fel", element: "fel" },
-      ],
-    },
   },
   evoker: {
     base: "Sorcerer", subLevel: 3,
@@ -257,10 +219,124 @@ export const CLASSES = {
   },
 };
 
+/*
+ * Signature moves for every specialization. The preview and "Watch on the battlefield" play the set
+ * for the chosen spec. Beat fields: label, style (melee | ranged | gun | projectile | burst | heal | buff),
+ * weapon, offhand ("shield"), dmg, school (an Azeroth FX school), heal (holy | nature | tidal | mist | dream | shadow),
+ * element (preview color), extra (school flavor on a melee hit), crit, critStyle (shake | double | holy | fel | none), hue.
+ */
+const M = (label, weapon, dmg, element = "physical", more = {}) => ({ label, style: "melee", weapon, dmg, element, ...more });
+const P = (label, school, element = school, more = {}) => ({ label, style: "projectile", school, element, ...more });
+const B = (label, school, element = school, more = {}) => ({ label, style: "burst", school, element, ...more });
+const H = (label, heal, element, more = {}) => ({ label, style: "heal", heal, element, ...more });
+const U = (label, school, element = school) => ({ label, style: "buff", school, element });
+const crit = (critStyle = "shake") => ({ crit: true, critStyle });
+
+export const SPEC_BEATS = {
+  warrior: {
+    Arms: [M("Mortal Strike", "greataxe", "slashing"), M("Overpower", "greataxe", "slashing"), M("Execute (critical hit)", "greataxe", "slashing", "physical", crit("shake"))],
+    Fury: [M("Bloodthirst", "axe", "slashing"), M("Rampage (critical hit)", "axe", "slashing", "physical", crit("double")), U("Enrage", "fire", "fire")],
+    Protection: [M("Shield Slam", "sword", "bludgeoning", "physical", { offhand: "shield" }), B("Thunder Clap", "lightning", "lightning"), U("Shield Block", "generic", "holy")],
+  },
+  paladin: {
+    Holy: [P("Holy Shock", "holy"), H("Flash of Light", "holy", "holy"), U("Beacon of Light", "holy")],
+    Protection: [P("Avenger's Shield", "holy"), M("Shield of the Righteous", "warhammer", "bludgeoning", "holy", { offhand: "shield", extra: "holy" }), B("Consecration", "holy")],
+    Retribution: [M("Crusader Strike", "greatsword", "slashing", "holy", { extra: "holy" }), P("Judgment", "holy"), M("Templar's Verdict (critical hit)", "greatsword", "slashing", "holy", { extra: "holy", ...crit("holy") })],
+  },
+  hunter: {
+    "Beast Mastery": [{ label: "Cobra Shot", style: "ranged", weapon: "bow", element: "nature" }, { label: "Barbed Shot", style: "ranged", weapon: "bow", element: "physical" }, M("Kill Command (critical hit)", "claw", "slashing", "nature", crit("none"))],
+    Marksmanship: [{ label: "Aimed Shot", style: "ranged", weapon: "bow", element: "physical" }, { label: "Steady Shot (rifle)", style: "gun", weapon: "musket", element: "fire" }, U("Trueshot", "nature", "nature")],
+    Survival: [M("Raptor Strike", "spear", "piercing", "physical"), B("Wildfire Bomb", "fire"), P("Serpent Sting", "nature")],
+  },
+  rogue: {
+    Assassination: [M("Mutilate", "dagger", "piercing", "nature"), B("Deadly Poison", "nature"), M("Envenom (critical hit)", "dagger", "piercing", "nature", crit("double"))],
+    Outlaw: [M("Sinister Strike", "sword", "slashing"), { label: "Pistol Shot", style: "gun", weapon: "musket", element: "fire" }, { label: "Between the Eyes (critical hit)", style: "gun", weapon: "musket", element: "fire", ...crit("none") }],
+    Subtlety: [M("Shadowstrike", "dagger", "piercing", "shadow", { extra: "shadow" }), B("Shuriken Storm", "shadow"), M("Eviscerate (critical hit)", "dagger", "piercing", "shadow", crit("double"))],
+  },
+  priest: {
+    Discipline: [P("Penance", "holy"), U("Power Word: Shield", "holy"), P("Smite", "holy")],
+    Holy: [P("Smite", "holy"), H("Flash Heal", "holy", "holy"), B("Holy Nova", "holy")],
+    Shadow: [P("Mind Blast", "void"), B("Shadow Word: Pain", "shadow"), H("Vampiric Embrace", "shadow", "void")],
+  },
+  shaman: {
+    Elemental: [P("Lightning Bolt", "lightning"), P("Lava Burst", "fire"), B("Earthquake", "nature")],
+    Enhancement: [M("Stormstrike", "axe", "slashing", "lightning", { extra: "lightning" }), M("Lava Lash", "axe", "slashing", "fire", { extra: "fire" }), B("Crash Lightning", "lightning")],
+    Restoration: [H("Riptide", "tidal", "frost"), H("Healing Wave", "tidal", "frost"), P("Flame Shock", "fire")],
+  },
+  mage: {
+    Arcane: [P("Arcane Missiles", "arcane"), P("Arcane Blast", "arcane"), B("Arcane Explosion", "arcane")],
+    Fire: [P("Fireball", "fire"), P("Pyroblast", "fire"), B("Flamestrike", "fire")],
+    Frost: [P("Frostbolt", "frost"), P("Ice Lance (critical hit)", "frost", "frost", crit("none")), B("Blizzard", "frost")],
+  },
+  warlock: {
+    Affliction: [B("Corruption", "shadow"), P("Unstable Affliction", "shadow"), P("Drain Life", "shadow", "unholy")],
+    Demonology: [P("Shadow Bolt", "shadow"), B("Hand of Gul'dan", "fel"), M("Dreadstalker Bite", "bite", "piercing", "fel", { extra: "fel" })],
+    Destruction: [P("Incinerate", "fel"), P("Chaos Bolt", "fel"), B("Rain of Fire", "fel")],
+  },
+  monk: {
+    Brewmaster: [B("Keg Smash", "chi"), M("Tiger Palm", "flurry", "bludgeoning", "chi"), U("Celestial Brew", "chi")],
+    Mistweaver: [H("Renewing Mist", "mist", "chi"), H("Vivify", "mist", "chi"), M("Tiger Palm", "flurry", "bludgeoning", "chi")],
+    Windwalker: [M("Tiger Palm", "flurry", "bludgeoning", "chi"), M("Rising Sun Kick (critical hit)", "unarmed", "bludgeoning", "chi", crit("none")), B("Fists of Fury", "chi")],
+  },
+  druid: {
+    Balance: [B("Moonfire", "lunar"), P("Starsurge", "lunar"), B("Starfall", "lunar")],
+    Feral: [M("Shred", "claw", "slashing"), M("Ferocious Bite (critical hit)", "bite", "piercing", "physical", crit("none")), M("Rake", "claw", "slashing")],
+    Guardian: [M("Mangle", "bite", "piercing"), M("Thrash", "claw", "slashing"), H("Frenzied Regeneration", "nature", "nature")],
+    Restoration: [H("Rejuvenation", "nature", "nature"), H("Regrowth", "nature", "nature"), B("Moonfire", "lunar")],
+  },
+  deathKnight: {
+    Blood: [M("Heart Strike", "greatsword", "slashing", "blood"), B("Blood Boil", "shadow", "blood"), M("Death Strike", "greatsword", "slashing", "blood", { extra: "shadow" })],
+    Frost: [M("Obliterate", "sword", "slashing", "frost", { extra: "frost" }), M("Frost Strike (critical hit)", "sword", "slashing", "frost", { extra: "frost", ...crit("shake") }), B("Howling Blast", "frost")],
+    Unholy: [M("Scourge Strike", "greatsword", "slashing", "unholy", { extra: "unholy" }), P("Death Coil", "unholy"), B("Outbreak", "unholy")],
+  },
+  demonHunter: {
+    Havoc: [
+      M("Chaos Strike", "warglaive", "slashing", "fel", { extra: "fel", hue: 100 }),
+      { label: "Throw Glaive", style: "ranged", weapon: "warglaive", extra: "fel", hue: 100, element: "fel" },
+      P("Eye Beam", "fel"),
+      U("Metamorphosis", "fel"),
+    ],
+    Vengeance: [
+      M("Soul Cleave", "warglaive", "slashing", "fel", { extra: "fel", hue: 100 }),
+      B("Sigil of Flame", "fel"),
+      U("Demon Spikes", "fel"),
+    ],
+  },
+  evoker: {
+    Devastation: [P("Living Flame", "draconic"), P("Disintegrate", "arcane", "arcane"), B("Fire Breath", "draconic", "fire")],
+    Preservation: [H("Reversion", "dream", "nature"), H("Dream Breath", "dream", "nature"), P("Living Flame", "draconic")],
+    Augmentation: [B("Eruption", "draconic", "draconic"), P("Living Flame", "draconic"), U("Ebon Might", "draconic")],
+  },
+};
+
+/* What each specialization does, in a line, and its role. */
+export const SPEC_INFO = {
+  warrior: { Arms: ["Damage", "A two-handed weapon and crushing, well-timed blows."], Fury: ["Damage", "Two weapons and a rising rage."], Protection: ["Tank", "Sword and shield, holding the line."] },
+  paladin: { Holy: ["Healer", "Channels the Light to mend allies."], Protection: ["Tank", "A holy shield that strikes back."], Retribution: ["Damage", "A two-handed blade and righteous judgment."] },
+  hunter: { "Beast Mastery": ["Damage", "Fights alongside a loyal beast."], Marksmanship: ["Damage", "Precise shots from bow or rifle."], Survival: ["Damage", "Spear, traps and bombs up close."] },
+  rogue: { Assassination: ["Damage", "Poisoned daggers that finish what they start."], Outlaw: ["Damage", "A blade, a pistol and a gambler's luck."], Subtlety: ["Damage", "Strikes from the shadows."] },
+  priest: { Discipline: ["Healer", "Shields allies and heals by smiting foes."], Holy: ["Healer", "Pure healing light."], Shadow: ["Damage", "Void magic that devours the mind."] },
+  shaman: { Elemental: ["Damage", "Lightning, lava and earthquakes."], Enhancement: ["Damage", "Two weapons charged with storm and flame."], Restoration: ["Healer", "Healing waters and tides."] },
+  mage: { Arcane: ["Damage", "Raw arcane power."], Fire: ["Damage", "Fireballs and searing flame."], Frost: ["Damage", "Ice that slows and shatters."] },
+  warlock: { Affliction: ["Damage", "Curses and creeping shadow."], Demonology: ["Damage", "Commands a host of demons."], Destruction: ["Damage", "Chaotic fel fire."] },
+  monk: { Brewmaster: ["Tank", "Staggers blows with brews and a keg."], Mistweaver: ["Healer", "Soothing mists that heal over time."], Windwalker: ["Damage", "A whirlwind of fists and kicks."] },
+  druid: { Balance: ["Damage", "Moon and star magic in moonkin form."], Feral: ["Damage", "Claws and bleeds in cat form."], Guardian: ["Tank", "A mighty bear that shrugs off harm."], Restoration: ["Healer", "Nature's healing that blooms over time."] },
+  deathKnight: { Blood: ["Tank", "Feeds on enemies to stay standing."], Frost: ["Damage", "Two runeblades and freezing cold."], Unholy: ["Damage", "Plague and the risen dead."] },
+  demonHunter: { Havoc: ["Damage", "Twin warglaives and fel fury."], Vengeance: ["Tank", "Sigils and spikes that absorb punishment."] },
+  evoker: { Devastation: ["Damage", "Dragonfire and arcane breath."], Preservation: ["Healer", "Emerald dream magic that restores."], Augmentation: ["Support", "Black dragonflight magic that empowers allies."] },
+};
+
+/** The moves the preview plays: the chosen spec's, else the class's first spec, else the class default. */
 export function beatsFor(classKey, spec) {
   const c = CLASSES[classKey];
   if (!c) return [];
-  return c.specBeats?.[spec] ?? c.beats;
+  const sets = SPEC_BEATS[classKey] ?? {};
+  return sets[spec] ?? sets[c.specs?.[0]] ?? c.beats;
+}
+
+/** [role, one line] for a spec, or null. */
+export function specInfo(classKey, spec) {
+  return SPEC_INFO[classKey]?.[spec] ?? null;
 }
 
 /* 2024 Player's Handbook backgrounds, for the "suggested background" field. */
