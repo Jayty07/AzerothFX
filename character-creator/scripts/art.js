@@ -1,17 +1,17 @@
 /**
- * Azeroth Character Creator — your own class and species art.
+ * Azeroth Character Creator — your own faction, class and species art.
  *
  * The module ships with no artwork. Point it at images you have the right to use
  * (for example art from a book you own, uploaded to your own Foundry or Forge library):
- *   • an art folder, matched by file name ("warrior.webp", "death-knight.png", "species/blood elf.jpg"), or
- *   • a picture chosen for each class and species in "Class & species art".
+ *   • an art folder, matched by file name ("horde.webp", "warrior.webp", "death-knight.png", "species/elf.jpg"), or
+ *   • a picture chosen for each faction, class and species in "Faction, class & species art".
  */
-import { CLASSES, SPECIES } from "./data.js";
+import { CLASSES, SPECIES, FACTIONS } from "./data.js";
 
 export const MODULE_ID = "azeroth-character-creator";
 const IMG = /\.(webp|png|jpe?g|avif|gif|svg)$/i;
 const setting = (k) => { try { return game.settings.get(MODULE_ID, k); } catch { return undefined; } };
-export const norm = (s) => String(s ?? "").toLowerCase().split("/").pop().replace(IMG, "").replace(/^(class|classes|species|race|races|portrait|art)[-_ ]+/, "").replace(/[^a-z0-9]/g, "");
+export const norm = (s) => String(s ?? "").toLowerCase().split("/").pop().replace(IMG, "").replace(/^(class|classes|species|race|races|faction|factions|banner|banners|crest|portrait|art)[-_ ]+/, "").replace(/[^a-z0-9]/g, "");
 
 let cache = null;
 export function invalidateArt() { cache = null; }
@@ -29,19 +29,27 @@ async function browse(folder) {
   return null;
 }
 
-/** Match file names against classes and species. Returns { class: {key: path}, species: {key: path} }. */
+/** Match file names against factions, classes and species. Returns { faction: {key: path}, class: {...}, species: {...} }. */
 export function matchFiles(files) {
-  const out = { class: {}, species: {} };
+  const out = { faction: {}, class: {}, species: {} };
   const byName = new Map();
   for (const f of files) if (IMG.test(f)) {
     const n = norm(f);
-    const kind = /\/(classes?)\//i.test(f) ? "class" : /\/(species|races?)\//i.test(f) ? "species" : null;
+    const kind = /\/(classes?)\//i.test(f) ? "class" : /\/(species|races?)\//i.test(f) ? "species" : /\/(factions?|banners?|crests?)\//i.test(f) ? "faction" : null;
     byName.set(`${kind ?? "*"}:${n}`, f);
     if (!byName.has(`*:${n}`)) byName.set(`*:${n}`, f);
   }
   const find = (kind, key, label) => byName.get(`${kind}:${norm(label)}`) ?? byName.get(`${kind}:${norm(key)}`) ?? byName.get(`*:${norm(label)}`) ?? byName.get(`*:${norm(key)}`);
+  // factions also match "horde-banner.png", "alliance crest.webp"...
+  const startsWith = (key) => [...byName.entries()].find(([k]) => (k.startsWith("faction:") || k.startsWith("*:")) && k.split(":")[1].startsWith(key))?.[1];
+  for (const [key, f] of Object.entries(FACTIONS)) { const file = find("faction", key, f.label) ?? startsWith(key); if (file) out.faction[key] = file; }
   for (const [key, c] of Object.entries(CLASSES)) { const f = find("class", key, c.label); if (f) out.class[key] = f; }
-  for (const [key, s] of Object.entries(SPECIES)) { const f = find("species", key, s.label); if (f) out.species[key] = f; }
+  // the book's Elf covers blood, night and high elves
+  const ALIASES = { elf: ["bloodelf", "nightelf", "highelf", "sindorei", "kaldorei", "quelDorei".toLowerCase()] };
+  for (const [key, s] of Object.entries(SPECIES)) {
+    const f = find("species", key, s.label) ?? (ALIASES[key] ?? []).map((a) => byName.get(`species:${a}`) ?? byName.get(`*:${a}`)).find(Boolean);
+    if (f) out.species[key] = f;
+  }
   return out;
 }
 
@@ -49,14 +57,14 @@ export function matchFiles(files) {
 export async function loadArt() {
   if (cache) return cache;
   const chosen = setting("artMap") ?? {};
-  let found = { class: {}, species: {} };
+  let found = { faction: {}, class: {}, species: {} };
   const folder = String(setting("artFolder") ?? "").trim();
   if (folder) {
     const top = await browse(folder);
     if (top) {
       let files = [...(top.files ?? [])];
       for (const dir of top.dirs ?? []) {
-        if (!/(class|species|race)/i.test(dir)) continue;
+        if (!/(class|species|race|faction|banner|crest)/i.test(dir)) continue;
         const sub = await browse(dir);
         files = files.concat(sub?.files ?? []);
       }
@@ -64,6 +72,7 @@ export async function loadArt() {
     }
   }
   cache = {
+    faction: { ...found.faction, ...(chosen.faction ?? {}) },
     class: { ...found.class, ...(chosen.class ?? {}) },
     species: { ...found.species, ...(chosen.species ?? {}) },
     fromFolder: found,
@@ -80,7 +89,7 @@ export class ArtConfig extends foundry.applications.api.ApplicationV2 {
     id: "azeroth-cc-art",
     tag: "form",
     classes: ["azeroth-cc-art"],
-    window: { title: "Azeroth Character Creator: Class & species art", icon: "fa-solid fa-image", resizable: true },
+    window: { title: "Azeroth Character Creator: Faction, class & species art", icon: "fa-solid fa-image", resizable: true },
     position: { width: 720, height: 680 },
     form: { closeOnSubmit: true, handler: ArtConfig.#onSubmit },
     actions: { pick: ArtConfig.#onPick, clear: ArtConfig.#onClear },
@@ -102,8 +111,10 @@ export class ArtConfig extends foundry.applications.api.ApplicationV2 {
       </tr>`;
     };
     return `
-      <p class="acca-note">The creator ships with no artwork. Use images you have the right to use, such as art from a book you own, uploaded to your Foundry or Forge asset library. The easiest way is an <b>art folder</b> (set it in the module settings) with files named after each class and species: <code>warrior.webp</code>, <code>death-knight.png</code>, <code>blood elf.jpg</code>. <code>classes/</code> and <code>species/</code> subfolders work too. Or choose a picture for any entry below; a picture chosen here wins over the folder.</p>
+      <p class="acca-note">The creator ships with no artwork. Use images you have the right to use, such as art from a book you own, uploaded to your Foundry or Forge asset library. The easiest way is an <b>art folder</b> (set it in the module settings) with files named after each faction, class and species: <code>horde.webp</code>, <code>warrior.webp</code>, <code>death-knight.png</code>, <code>elf.jpg</code>. <code>factions/</code>, <code>classes/</code> and <code>species/</code> subfolders work too. Or choose a picture for any entry below; a picture chosen here wins over the folder.</p>
       <div class="acca-scroll"><table class="acca-table">
+        <thead><tr><th colspan="4">Factions</th></tr></thead>
+        <tbody>${Object.entries(FACTIONS).map(([k, f]) => row("faction", k, f.label, { horde: "#e0443a", alliance: "#4a8fe0", neutral: "#d4af37" }[k])).join("")}</tbody>
         <thead><tr><th colspan="4">Classes</th></tr></thead>
         <tbody>${Object.entries(CLASSES).map(([k, c]) => row("class", k, c.label, c.color)).join("")}</tbody>
         <thead><tr><th colspan="4">Species</th></tr></thead>
@@ -127,7 +138,7 @@ export class ArtConfig extends foundry.applications.api.ApplicationV2 {
   static async #onSubmit(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     const clean = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => String(v ?? "").trim()));
-    await game.settings.set(MODULE_ID, "artMap", { class: clean(data.class), species: clean(data.species) });
+    await game.settings.set(MODULE_ID, "artMap", { faction: clean(data.faction), class: clean(data.class), species: clean(data.species) });
     invalidateArt();
   }
 }

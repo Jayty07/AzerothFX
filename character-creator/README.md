@@ -67,10 +67,11 @@ Click any move under the preview to replay it.
 - Without Azeroth Combat it falls back to the plain Azeroth FX showcase.
 
 
-## Your own class and species art
+## Your own faction, class and species art
 
 The creator ships with no artwork. To make it look like your book, use images you have the right to use, such as art from a book you own. Upload them to your own Foundry or Forge asset library, not to this repository. The art then appears:
 
+- on the faction cards (filling the Horde, Alliance and Neutral cards);
 - on the class and species cards;
 - as a banner at the top of the side panel;
 - on your token in the battle-map preview;
@@ -78,8 +79,8 @@ The creator ships with no artwork. To make it look like your book, use images yo
 
 There are two ways to add it:
 
-- **An art folder.** In **Configure Settings → Azeroth Character Creator → Art folder**, pick a folder with one image per class and species, named after them: `warrior.webp`, `death-knight.png`, `blood elf.jpg`, `Class - Mage.webp`. Capitals, spaces, dashes and a `class`/`species` prefix don't matter, and `classes/` and `species/` subfolders work too.
-- **One at a time.** Use **Choose class & species art** in the same settings to pick an image for any class or species. A picture chosen there wins over the folder, and the window shows what the folder matched.
+- **An art folder.** In **Configure Settings → Azeroth Character Creator → Art folder**, pick a folder with one image per faction, class and species, named after them: `horde.webp`, `alliance-banner.png`, `neutral.jpg`, `warrior.webp`, `death-knight.png`, `elf.jpg` (or `blood elf.jpg`), `Class - Mage.webp`. Capitals, spaces, dashes and a `faction`/`class`/`species` prefix don't matter, and `factions/`, `classes/` and `species/` subfolders work too.
+- **One at a time.** Use **Choose faction, class & species art** in the same settings to pick an image for any faction, class or species. A picture chosen there wins over the folder, and the window shows what the folder matched.
 
 Without any art, the creator keeps its crests and initials.
 

@@ -18,13 +18,13 @@ export function openCreator(options = {}) {
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "artFolder", {
     name: "Art folder",
-    hint: "A folder of class and species images you have the right to use (for example art from a book you own, uploaded to your asset library), named after each one: warrior.webp, death-knight.png, blood elf.jpg. classes/ and species/ subfolders work too.",
+    hint: "A folder of faction, class and species images you have the right to use (for example art from a book you own, uploaded to your asset library), named after each one: horde.webp, warrior.webp, death-knight.png, elf.jpg. factions/, classes/ and species/ subfolders work too.",
     scope: "world", config: true, type: String, default: "", filePicker: "folder",
     onChange: () => { invalidateArt(); if (instance?.rendered) instance.render(); },
   });
   game.settings.register(MODULE_ID, "artMap", { scope: "world", config: false, type: Object, default: {}, onChange: () => { invalidateArt(); if (instance?.rendered) instance.render(); } });
   game.settings.registerMenu(MODULE_ID, "artMenu", {
-    name: "Class & species art", label: "Choose class & species art", hint: "Pick an image for each class and species, or see what the art folder matched.",
+    name: "Faction, class & species art", label: "Choose faction, class & species art", hint: "Pick an image for each faction, class and species, or see what the art folder matched.",
     icon: "fa-solid fa-image", type: ArtConfig, restricted: true,
   });
   game.settings.register(MODULE_ID, "autoOpen", {

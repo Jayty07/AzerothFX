@@ -146,7 +146,7 @@ function datalists() {
 
 export function renderStep(state, id, ctx = {}) {
   switch (id) {
-    case "faction": return renderFaction(state);
+    case "faction": return renderFaction(state, ctx);
     case "species": return renderSpecies(state, ctx);
     case "class": return renderClass(state, ctx);
     case "origin": return renderOrigin(state);
@@ -163,18 +163,22 @@ export function renderStep(state, id, ctx = {}) {
 
 /* ------------------------------ faction ----------------------------- */
 
-function renderFaction(state) {
-  const cards = Object.entries(FACTIONS).map(([key, f]) => `
-    <button type="button" class="acc-faction-card acc-fc-${key} ${state.faction === key ? "selected" : ""}" data-action="pick" data-field="faction" data-value="${key}">
-      <i class="${f.icon} acc-crest"></i>
+function renderFaction(state, ctx = {}) {
+  const cards = Object.entries(FACTIONS).map(([key, f]) => {
+    const art = ctx?.art?.faction?.[key];
+    return `
+    <button type="button" class="acc-faction-card acc-fc-${key} ${art ? "has-art" : ""} ${state.faction === key ? "selected" : ""}" data-action="pick" data-field="faction" data-value="${key}">
+      ${art ? `<img class="acc-faction-art" src="${esc(art)}" alt="">` : `<i class="${f.icon} acc-crest"></i>`}
       <span class="acc-faction-name">${esc(f.label)}</span>
       <span class="acc-faction-motto">${esc(f.motto)}</span>
-    </button>`).join("");
+    </button>`;
+  }).join("");
   const f = FACTIONS[state.faction];
+  const art = ctx?.art?.faction?.[state.faction];
   return {
     main: `<h2 class="acc-title">Choose your allegiance</h2><div class="acc-faction-row">${cards}</div>`,
     side: f
-      ? `<h3>${esc(f.label)}</h3><p>${esc(f.blurb)}</p><p class="acc-note">Honor's End is a Horde-focused campaign. Alliance and neutral characters have their own ways into the party.</p>`
+      ? `${art ? `<div class="acc-side-art"><img src="${esc(art)}" alt="${esc(f.label)}"></div>` : ""}<h3>${esc(f.label)}</h3><p>${esc(f.blurb)}</p><p class="acc-note">Honor's End is a Horde-focused campaign. Alliance and neutral characters have their own ways into the party.</p>`
       : `<h3>Welcome to Azeroth</h3><p>Every hero begins with a banner. Choose the side your character stands with when the war begins. You can still pick any species and class.</p>`,
   };
 }

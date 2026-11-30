@@ -76,13 +76,19 @@
 .acc-btn-ghost { margin-top: 16px; background: transparent; }
 
 /* faction cards */
-.acc-faction-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.acc-faction-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.azeroth-cc .acc-faction-row > button.acc-faction-card { width: 100%; }
 .acc-faction-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 380px; padding: 28px 12px; border: 2px solid var(--acc-gold-dim); border-radius: 10px; background: rgba(0,0,0,.5); color: var(--acc-ink); cursor: pointer; transition: transform .15s, box-shadow .15s; }
 .acc-faction-card:hover { transform: translateY(-3px); }
 .acc-fc-horde { background: radial-gradient(circle at 50% 30%, rgba(179,38,30,.55), rgba(0,0,0,.6) 70%); }
 .acc-fc-alliance { background: radial-gradient(circle at 50% 30%, rgba(42,93,176,.55), rgba(0,0,0,.6) 70%); }
 .acc-fc-neutral { background: radial-gradient(circle at 50% 30%, rgba(201,162,39,.4), rgba(0,0,0,.6) 70%); }
 .acc-faction-card.selected { border-color: var(--acc-gold); box-shadow: 0 0 18px rgba(212,175,55,.55), inset 0 0 20px rgba(212,175,55,.2); }
+.acc-faction-card.has-art { position: relative; overflow: hidden; justify-content: flex-end; gap: 6px; padding-bottom: 22px; }
+.acc-faction-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; transition: transform .3s, filter .3s; filter: saturate(.85) brightness(.8); }
+.acc-faction-card.has-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.88) 88%); pointer-events: none; }
+.acc-faction-card.has-art .acc-faction-name, .acc-faction-card.has-art .acc-faction-motto { position: relative; z-index: 1; text-shadow: 0 2px 4px #000; }
+.acc-faction-card.has-art:hover .acc-faction-art, .acc-faction-card.has-art.selected .acc-faction-art { transform: scale(1.04); filter: saturate(1) brightness(.95); }
 .acc-crest { font-size: 96px; color: var(--acc-gold); text-shadow: 0 0 14px rgba(0,0,0,.9); }
 .acc-faction-name { font-family: "Modesto Condensed", serif; font-size: 34px; color: #fff3cf; }
 .acc-faction-motto { font-size: 12px; color: var(--acc-muted); font-style: italic; text-align: center; }
