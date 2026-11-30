@@ -168,10 +168,11 @@ export function buildFeature(e, opts = {}) {
   const acts = hasPower || m?.uses || m?.trigger ? activities({ ...m, type: hasPower ? m.type : "utility" }, { own: true, activation: { type: actType, value: 1, condition: m?.trigger ?? "" }, range: m?.reach?.reach ? { units: "ft", value: m.reach.reach } : m?.area ? { units: "self" } : { units: "ft", value: 5 } }) : {};
   return {
     name: e.name, type: "feat", ...(opts.img ? { img: opts.img } : {}),
+    flags: d.owner ? { "azeroth-importer": { owner: d.owner } } : {},
     system: {
       description: { value: toHTML(d.description), chat: "" },
       source: source(opts),
-      type: { value: typeValue, subtype: isFeat ? d.subtype : d.featureKind === "subclass" ? "" : "" },
+      type: { value: d.owner ? "class" : typeValue, subtype: isFeat ? d.subtype : "" },
       requirements: isFeat ? d.prereq : d.requirement ?? "",
       uses: usesData(m?.uses),
       activities: acts,
@@ -246,6 +247,52 @@ export function buildCreature(e, opts = {}) {
   };
 }
 
+/* -------------------------------- subclasses ------------------------------- */
+
+const SPELL_GRANT = { ability: [], preparation: "always", method: "spell", prepared: 2, uses: { max: "", per: "", requireSlot: false } };
+export const spellKey = (n) => String(n ?? "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
+
+/**
+ * A dnd5e subclass whose advancement grants each imported feature at its level, and the
+ * subclass spell table (always prepared; columns other than "All" are optional choices).
+ * opts.features: Map feature name → uuid; opts.spells: (name) → uuid | null
+ */
+export function buildSubclass(e, opts = {}) {
+  const d = e.data;
+  const advancement = [];
+  const missing = [];
+  const levels = [...new Set(d.features.map((f) => f.level).filter((l) => l != null))].sort((a, b) => a - b);
+  for (const level of levels) {
+    const items = d.features.filter((f) => f.level === level).map((f) => opts.features?.get(f.name)).filter(Boolean).map((uuid) => ({ uuid, optional: false }));
+    if (items.length) advancement.push({ _id: id(), type: "ItemGrant", level, title: "Features", configuration: { items, optional: false, spell: null }, value: {} });
+  }
+  for (const table of d.spellTables ?? []) {
+    for (const row of table.rows) {
+      row.cells.forEach((names, c) => {
+        const col = table.columns[c] ?? "All";
+        const uuids = [];
+        for (const n of names) { const u = opts.spells?.(n); if (u) uuids.push(u); else missing.push(n); }
+        if (!uuids.length) return;
+        const optional = !/^all$/i.test(col);
+        advancement.push({
+          _id: id(), type: "ItemGrant", level: row.level,
+          title: `${e.name} Spells${optional ? ` (${col})` : ""}`,
+          configuration: { items: uuids.map((uuid) => ({ uuid, optional })), optional, spell: { ...SPELL_GRANT } },
+          value: {},
+        });
+      });
+    }
+  }
+  return {
+    data: {
+      name: e.name, type: "subclass", ...(opts.img ? { img: opts.img } : {}),
+      system: { description: { value: toHTML(d.description), chat: "" }, source: source(opts), identifier: d.identifier, classIdentifier: d.classIdentifier, advancement },
+      flags: { "azeroth-importer": { subclass: { parent: d.parent } } },
+    },
+    missing,
+  };
+}
+
 export function buildJournal(e) {
   const html = e.data.parts.map((p) => (p.h ? `<h2>${esc(p.h)}</h2>` : `<p>${esc(p.p)}</p>`)).join("");
   return { name: e.name, pages: [{ name: e.name, type: "text", text: { content: html, format: 1 } }] };
@@ -260,6 +307,8 @@ export function build(e, opts = {}) {
     case "feature": return { documentName: "Item", data: buildFeature(e, opts) };
     case "creature": return { documentName: "Actor", data: buildCreature(e, opts) };
     case "journal": return { documentName: "JournalEntry", data: buildJournal(e) };
+    case "subclass": return { documentName: "Item", data: buildSubclass(e, opts).data };
+    case "guide": return null;
     default: return null;
   }
 }

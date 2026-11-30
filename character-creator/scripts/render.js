@@ -7,6 +7,9 @@ import {
   BACKGROUNDS, ELEMENT_COLORS, speciesFaction, beatsFor,
 } from "./data.js";
 
+import { renderLevel, renderBackground, renderAbilities, renderSpells, renderEquipment, buildSummaryRows, defaultBuild } from "./build-steps.js";
+import { finalScores, ABILITY_KEYS } from "./rules.js";
+
 export const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const multiline = (v) => esc(v).replace(/\n/g, "<br>");
@@ -27,6 +30,7 @@ export function defaultState() {
     identity: {},
     answers: {},
     options: { journal: true, assign: true, mode: "new" },
+    build: defaultBuild(),
   };
 }
 
@@ -82,6 +86,11 @@ function stepDone(state, id) {
     case "class": return !!state.classKey;
     case "origin": return !!state.origin && (state.origin !== "custom" || !!String(state.customOrigin?.name ?? "").trim());
     case "identity": return !!String(state.identity?.name ?? "").trim();
+    case "level": return !!state.build?.level;
+    case "background": return !!state.build?.backgroundUuid;
+    case "abilities": { const sc = finalScores(state.build?.abilities); return ABILITY_KEYS.every((k) => sc[k]); }
+    case "spells": return !!state.build?.spells?.length;
+    case "equipment": return !!state.build?.equipmentChosen;
     case "review": return false;
     default: {
       const s = SECTIONS.find((x) => x.id === id);
@@ -142,6 +151,11 @@ export function renderStep(state, id, ctx = {}) {
     case "class": return renderClass(state, ctx);
     case "origin": return renderOrigin(state);
     case "identity": return renderIdentity(state);
+    case "level": return renderLevel(state, ctx);
+    case "background": return renderBackground(state, ctx);
+    case "abilities": return renderAbilities(state, ctx);
+    case "spells": return renderSpells(state, ctx);
+    case "equipment": return renderEquipment(state, ctx);
     case "review": return renderReview(state, ctx);
     default: return renderSection(state, id);
   }
@@ -193,7 +207,9 @@ function renderSpecies(state, ctx = {}) {
       <input type="text" name="speciesOption" list="acc-species-options" value="${esc(state.speciesOption)}" placeholder="Choose or write your own">
       <datalist id="acc-species-options">${s.options.map((o) => `<option value="${esc(o)}"></option>`).join("")}</datalist>
       ${mismatch ? `<p class="acc-warn"><i class="fa-solid fa-circle-exclamation"></i> ${esc(s.label)} usually stand with the ${esc(FACTIONS[lean]?.label)}. That's allowed: you'll be an outsider in the ${esc(FACTIONS[state.faction].label)}, and the Origin step has stories for that.</p>` : ""}
-      <p class="acc-note">Use the book's species page for traits and starting renown.</p>`;
+      ${ctx.build?.speciesOpts?.length ? `<label class="acc-label">Rules for this species</label>
+        <select name="build.speciesUuid"><option value="none" ${ctx.build.speciesUuid === "none" ? "selected" : ""}>Add later</option>${ctx.build.speciesOpts.map((o) => `<option value="${esc(o.uuid)}" ${o.uuid === ctx.build.speciesUuid ? "selected" : ""}>${esc(o.name)} (${esc(o.source)})</option>`).join("")}</select>
+        <p class="acc-note">The species item adds its traits when the character is created. Import the book's species to see them here.</p>` : `<p class="acc-note">Use the book's species page for traits and starting renown.</p>`}`;
   }
   return { main: `<h2 class="acc-title">Choose your species</h2>${main}`, side };
 }
@@ -451,6 +467,8 @@ function renderReview(state, ctx) {
       <div class="acc-review-name">${esc(state.identity?.name || "Unnamed hero")}</div>
       <div class="acc-review-sub">${esc([sp?.label, cls?.label].filter(Boolean).join(" "))}${state.identity?.nickname ? ` · “${esc(state.identity.nickname)}”` : ""}</div>
       <table class="acc-review-table">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v ? esc(v) : '<span class="acc-missing">—</span>'}</td></tr>`).join("")}</table>
+      <div class="acc-review-sub2">Build</div>
+      <table class="acc-review-table">${buildSummaryRows(state, ctx).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v ? esc(v) : '<span class="acc-missing">—</span>'}</td></tr>`).join("")}</table>
       <p>${answeredCount(state)} of ${questionCount()} character details written.</p>
     </div>
     ${problems.length ? `<div class="acc-problems"><strong>Before you can create this character:</strong><ul>${problems.map(([step, msg]) => `<li><a data-action="goto" data-step="${step}">${esc(msg)}</a></li>`).join("")}</ul></div>` : ""}`;
@@ -462,7 +480,8 @@ function renderReview(state, ctx) {
     </select>
     <label class="acc-check"><input type="checkbox" name="options.journal" ${state.options?.journal ? "checked" : ""}> Also make a character dossier journal</label>
     <label class="acc-check"><input type="checkbox" name="options.assign" ${state.options?.assign ? "checked" : ""}> Make this my assigned character</label>
-    <p class="acc-note">Everything you wrote goes into the character's biography. Then drag the book's species, class and background onto the sheet.</p>
+    <label class="acc-check"><input type="checkbox" name="build.apply" ${state.build?.apply !== false ? "checked" : ""}> Build the sheet now: class, subclass, species, background, level-ups, spells and equipment</label>
+    <p class="acc-note">Everything you wrote goes into the character's biography. With "Build the sheet now", dnd5e's level-up windows open one after another for your choices (hit points, skills, feats); book features arrive at the right levels.</p>
     <button type="button" class="acc-btn acc-btn-ghost" data-action="reset"><i class="fa-solid fa-rotate-left"></i> Start over</button>`;
   return { main, side };
 }

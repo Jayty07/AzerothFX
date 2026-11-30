@@ -4,6 +4,9 @@
 import { STEPS, CLASSES } from "./data.js";
 import { ArenaDirector, plansFor, playOnBattlefield } from "./demo.js";
 import { loadArt } from "./art.js";
+import { prepareBuild, buildCharacter } from "./setup.js";
+import { defaultBuild } from "./build-steps.js";
+import { finalScores, suggestStandard, POINT_COST, pointsSpent } from "./rules.js";
 import { renderApp, defaultState, validate, buildBiography, detailsFields, selectedOrigin } from "./render.js";
 
 export const MODULE_ID = "azeroth-character-creator";
@@ -40,6 +43,10 @@ export class CharacterCreator extends ApplicationV2 {
       pick: CharacterCreator.onPick,
       showcase: CharacterCreator.onShowcase,
       create: CharacterCreator.onCreate,
+      ability: CharacterCreator.onAbility,
+      spell: CharacterCreator.onSpell,
+      spellRec: CharacterCreator.onSpellRec,
+      spellClear: CharacterCreator.onSpellClear,
       reset: CharacterCreator.onReset,
     },
   };
@@ -49,6 +56,8 @@ export class CharacterCreator extends ApplicationV2 {
     this.draft = loadDraft() ?? defaultState();
     // a saved draft may point at a step that no longer exists (e.g. the removed "In practice" section)
     if (!STEPS.some((st) => st.id === this.draft.step)) this.draft.step = "faction";
+    // drafts saved before the builder existed
+    this.draft.build = foundry.utils.mergeObject(defaultBuild(), this.draft.build ?? {}, { inplace: false });
     if (options.actor) this.draft.options.mode = options.actor.id;
     this._arenaTimer = null;
     this._bound = false;
@@ -61,7 +70,11 @@ export class CharacterCreator extends ApplicationV2 {
     const afx = !!game.modules.get("azeroth-fx")?.active && typeof game.modules.get("azeroth-fx")?.api?.showcase === "function";
     let art = null;
     try { art = await loadArt(); } catch (e) { console.warn("azeroth-character-creator | couldn't load art", e); }
-    return renderApp(this.draft, { afx, ownedActors: owned, art });
+    let build = {};
+    try { build = await prepareBuild(this.draft); } catch (e) { console.warn("azeroth-character-creator | builder", e); }
+    this._build = build;
+    if (this.draft.step === "equipment") this.draft.build.equipmentChosen = true;
+    return renderApp(this.draft, { afx, ownedActors: owned, art, build });
   }
 
   _replaceHTML(result, content) {
@@ -90,6 +103,8 @@ export class CharacterCreator extends ApplicationV2 {
     const el = event.target;
     const name = el?.name;
     if (!name) return;
+    if (el.dataset.action) return; // spell checkboxes are handled as actions
+    if (el.type === "radio" && !el.checked) return;
     const value = el.type === "checkbox" ? el.checked : el.value;
     const path = name.split(".");
     let node = this.draft;
@@ -101,7 +116,8 @@ export class CharacterCreator extends ApplicationV2 {
     node[path.at(-1)] = value;
     saveDraft(this.draft);
     // changing the species option can change faction warnings; re-render on change only
-    if (event.type === "change" && (name === "speciesOption" || name === "options.mode")) this.render();
+    if (name.startsWith("build.equipment") || name === "build.gold") node.equipmentChosen = true;
+    if (event.type === "change" && (name === "speciesOption" || name === "options.mode" || (name.startsWith("build.") && el.tagName === "SELECT") || el.type === "radio")) this.render();
   }
 
   /* ------------------------------- arena -------------------------------- */
@@ -156,9 +172,72 @@ export class CharacterCreator extends ApplicationV2 {
       ui.notifications.warn("That class is only available to dracthyr in D&D: World of Warcraft.");
       return;
     }
+    if (field.includes(".")) {
+      foundry.utils.setProperty(this.draft, field, field === "build.level" ? Number(value) : value);
+      if (field === "build.level") this.draft.build.spells = (this.draft.build.spells ?? []);
+      saveDraft(this.draft);
+      return this.render();
+    }
     this.draft[field] = value;
-    if (field === "species") this.draft.speciesOption = "";
+    if (field === "species") { this.draft.speciesOption = ""; this.draft.build.speciesUuid = ""; }
+    if (field === "classKey") Object.assign(this.draft.build, { classUuid: "", subclassUuid: "", spells: [] });
     if (field === "classKey") this.draft.spec = CLASSES[value]?.specs?.[0] ?? null;
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  static async onAbility(event, target) {
+    const ab = this.draft.build.abilities;
+    const op = target.dataset.op;
+    const k = target.dataset.key;
+    if (op === "inc" || op === "dec") {
+      const v = Number(ab.point[k] ?? 8) + (op === "inc" ? 1 : -1);
+      if (v < 8 || v > 15) return;
+      const trial = { ...ab, point: { ...ab.point, [k]: v } };
+      if (pointsSpent(trial) > 27) return;
+      ab.point[k] = v;
+    } else if (op === "roll") {
+      const rolls = [];
+      for (let i = 0; i < 6; i++) { const r = await new Roll("4d6kh3").evaluate(); rolls.push(r.total); }
+      ab.rolled = rolls.sort((a, b) => b - a);
+      ab.rollAssign = {};
+    } else if (op === "suggest") {
+      const c = CLASSES[this.draft.classKey];
+      const sug = suggestStandard(c?.base);
+      if (ab.method === "point") {
+        const order = Object.entries(sug).sort((a, b) => b[1] - a[1]).map(([key]) => key);
+        const plan = [15, 15, 13, 10, 10, 8];
+        order.forEach((key, i) => { ab.point[key] = plan[i]; });
+      } else if (ab.method === "roll" && ab.rolled?.length) {
+        const order = Object.entries(sug).sort((a, b) => b[1] - a[1]).map(([key]) => key);
+        order.forEach((key, i) => { ab.rollAssign[key] = String(i); });
+      } else {
+        ab.method = ab.method === "manual" ? "manual" : "standard";
+        if (ab.method === "manual") ab.manual = { ...sug }; else ab.standard = Object.fromEntries(Object.entries(sug).map(([key, v]) => [key, String(v)]));
+      }
+    }
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  static onSpell(event, target) {
+    const set = new Set(this.draft.build.spells ?? []);
+    if (target.checked ?? !set.has(target.dataset.uuid)) set.add(target.dataset.uuid); else set.delete(target.dataset.uuid);
+    this.draft.build.spells = [...set];
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  static onSpellRec() {
+    const set = new Set(this.draft.build.spells ?? []);
+    for (const u of this._build?.recommended ?? []) set.add(u);
+    this.draft.build.spells = [...set];
+    saveDraft(this.draft);
+    this.render();
+  }
+
+  static onSpellClear() {
+    this.draft.build.spells = [];
     saveDraft(this.draft);
     this.render();
   }
@@ -213,9 +292,11 @@ export class CharacterCreator extends ApplicationV2 {
       }
       if (!actor) return;
       ui.notifications.info(`${payload.name} has entered Azeroth.`);
+      const draft = foundry.utils.deepClone(this.draft);
       localStorage.removeItem(draftKey());
       this.close();
       actor.sheet?.render(true);
+      if (draft.build?.apply !== false && actor.isOwner) await buildCharacter(actor, draft);
     } catch (err) {
       console.error(`${MODULE_ID} |`, err);
       ui.notifications.error(`Couldn't save the character: ${err.message}`);

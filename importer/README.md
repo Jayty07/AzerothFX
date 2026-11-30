@@ -31,6 +31,15 @@ Importing the same thing again updates it in place, so its links and the copies 
 
 If an item has the same name as one in a compendium you have (the SRD, for example), its image is used.
 
+## Classes, subclasses and level-ups
+
+The importer works out who gets each feature and at what level:
+
+- **Subclasses.** A heading like "Oath of the Ebon Blade (Paladin Subclass)" becomes a real dnd5e subclass item. Each of its features is granted at its level, and its spell table becomes always-prepared spells at each level. The "All" column is granted automatically, and the other columns (Blood, Frost, Unholy, or the specializations) are optional picks. Add the subclass to a character, or level up, and dnd5e grants everything at the right level. Import the spells first (or keep the SRD compendiums available) so the spell table can link them; any missing ones are listed after import.
+- **WoW class features on a Player's Handbook class.** Examples are Totems for a Shaman (a Barbarian) at level 3 and Pet Specialization for a Hunter (a Ranger) at level 6. These are tagged with their WoW class, base class and level, and added automatically when a character of that WoW class reaches the level. The WoW class comes from the Azeroth Character Creator, or from Azeroth FX's class theme. You can turn this off with **Add WoW class features on level-up**.
+- **Replacements.** When a feature says "This feature replaces the Lay On Hands feature", you're offered the chance to remove the old feature when the new one arrives.
+- **Specialization guides.** The book's "Level 1. Choose the following cantrips… Level 3. Choose the Circle of the Stars subclass" guidance is saved for the character creator, which uses it to pre-select subclasses and star recommended spells.
+
 ## Pasting whole chapters
 
 You can paste a whole chapter of the D&D Beyond reader at once. The importer:
