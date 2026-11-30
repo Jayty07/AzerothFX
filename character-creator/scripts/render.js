@@ -4,7 +4,7 @@
  */
 import {
   FACTIONS, SPECIES, CLASSES, ORIGINS, STORY_TIES, LOCATIONS, NATIONS, IDENTITY, SECTIONS, STEPS,
-  BACKGROUNDS, ELEMENT_COLORS, speciesFaction, beatsFor,
+  BACKGROUNDS, ELEMENT_COLORS, speciesFaction, beatsFor, specInfo,
 } from "./data.js";
 
 import { renderLevel, renderBackground, renderAbilities, renderSpells, renderEquipment, buildSummaryRows, defaultBuild } from "./build-steps.js";
@@ -230,11 +230,11 @@ function renderClass(state, ctx) {
   const main = `<h2 class="acc-title">Choose your class</h2>
     <div class="acc-tile-grid acc-class-grid">${tiles}</div>
     <div class="acc-preview">
-      <div class="acc-preview-head"><span><i class="fa-solid fa-film"></i> Combat preview</span>
+      <div class="acc-preview-head"><span><i class="fa-solid fa-film"></i> Combat preview${c && state.spec ? `: <b class="acc-preview-spec" style="color:${c.color}">${esc(state.spec)} ${esc(c.label)}</b>` : ""}</span>
       ${c ? (ctx.afx
         ? `<button type="button" class="acc-btn acc-btn-small" data-action="showcase"><i class="fa-solid fa-wand-sparkles"></i> Watch on the battlefield</button>`
         : `<span class="acc-note">Install Azeroth FX to watch this on the map.</span>`) : ""}</div>
-      ${c ? `<p class="acc-note acc-preview-note">This is how each move plays with Azeroth Combat: confirm, ready stance, aim, Confirm, and the status it leaves. Click a move to replay it.</p>` : ""}
+      ${c ? `<p class="acc-note acc-preview-note">These are ${esc(state.spec ?? c.label)}'s signature moves, played the way Azeroth Combat runs them: confirm, ready stance, aim, Confirm, and the status each leaves. Pick another specialization to see its moves. Click a move to replay it.</p>` : ""}
       ${arena}
       ${c ? `<ol class="acc-beats">${beats.map((b, i) => `<li data-beat="${i}" style="--fx:${ELEMENT_COLORS[b.element] ?? "#fff"}" data-tooltip="Play this move"><span class="acc-beat-icon"><i class="${beatIcon(b)}"></i>${b.crit ? '<b class="acc-beat-crit">!</b>' : ""}</span><span class="acc-beat-label">${esc(b.label)}</span></li>`).join("")}</ol>` : ""}
     </div>`;
@@ -245,7 +245,8 @@ function renderClass(state, ctx) {
       <p>${esc(c.blurb)}</p>
       <p><strong>D&D build:</strong> ${esc(c.build)}</p>
       <label class="acc-label">Specialization</label>
-      <div class="acc-chips">${c.specs.map((sp) => `<button type="button" class="acc-chip ${state.spec === sp ? "selected" : ""}" data-action="pick" data-field="spec" data-value="${esc(sp)}">${esc(sp)}</button>`).join("")}</div>
+      <div class="acc-chips">${c.specs.map((sp) => `<button type="button" class="acc-chip ${state.spec === sp ? "selected" : ""}" data-action="pick" data-field="spec" data-value="${esc(sp)}" data-tooltip="${esc(specInfo(state.classKey, sp)?.[0] ?? "")}">${esc(sp)}</button>`).join("")}</div>
+      ${specInfo(state.classKey, state.spec) ? `<p class="acc-spec-info"><span class="acc-role acc-role-${specInfo(state.classKey, state.spec)[0].toLowerCase()}">${esc(specInfo(state.classKey, state.spec)[0])}</span> ${esc(specInfo(state.classKey, state.spec)[1])}</p>` : ""}
       ${c.hero ? `<p class="acc-warn"><i class="fa-solid fa-crown"></i> Hero class: the book starts it at level 3 or higher. Check with your GM.</p>` : ""}
       ${c.requires && state.species !== c.requires ? `<p class="acc-warn"><i class="fa-solid fa-lock"></i> Only a ${esc(SPECIES[c.requires].label)} can be an ${esc(c.label)}. Change your species to unlock it.</p>` : ""}
       <p class="acc-note">Use the book's class pages for the exact rules.</p>`;
@@ -287,8 +288,8 @@ export function renderArena(classKey, spec, faction, heroArt = null) {
   const initials = c.label.split(" ").map((w) => w[0]).join("");
   const { hero, dummy, token: R } = SCENE;
   return `
-  <div class="acc-arena acc-top acc-arena-${f}" data-class="${classKey}" style="--class-color:${c.color}">
-    <svg viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(c.label)} combat preview on a battle map">
+  <div class="acc-arena acc-top acc-arena-${f}" data-class="${classKey}" data-spec="${esc(spec ?? "")}" style="--class-color:${c.color}">
+    <svg viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(spec ? `${spec} ${c.label}` : c.label)} combat preview on a battle map">
       <defs>
         <pattern id="ov-ground-horde" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#8a4a26"/><circle cx="12" cy="18" r="2" fill="#6e3618"/><circle cx="52" cy="60" r="3" fill="#9c5a30"/><circle cx="66" cy="14" r="1.6" fill="#5e2e14"/><path d="M4 70 L18 62 L26 66" stroke="#6a3416" stroke-width="1.5" fill="none"/><path d="M44 28 L56 34 L62 30" stroke="#6a3416" stroke-width="1.2" fill="none"/></pattern>
         <pattern id="ov-ground-alliance" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#4f7a34"/><path d="M10 14 l2 -6 l2 6 M50 52 l2 -6 l2 6 M64 20 l2 -5 l2 5 M24 64 l2 -5 l2 5" stroke="#6a9a44" stroke-width="1.4" fill="none"/><circle cx="36" cy="30" r="1.8" fill="#e8e2a0"/><circle cx="70" cy="70" r="1.6" fill="#f0b8d8"/><circle cx="8" cy="44" r="2.5" fill="#44702c"/></pattern>

@@ -6,7 +6,7 @@
  * → banner + reticle → target glows and is selected (or an area is placed) → Confirm
  * → the Azeroth FX hit → damage number and the status aura it leaves (Burning, Poisoned...).
  */
-import { CLASSES, ELEMENT_COLORS } from "./data.js";
+import { CLASSES, ELEMENT_COLORS, beatsFor } from "./data.js";
 import { SCENE } from "./render.js";
 
 /* Status looks follow Azeroth FX's status-aura presets; custom ones are class debuffs/buffs. */
@@ -33,6 +33,22 @@ export const STATUS_LOOK = {
   dreamBreath: { name: "Dream Breath", color: "#6fe36f", style: "glow", self: true },
   demonSpikes: { name: "Demon Spikes", color: "#7dff3a", style: "outline", self: true },
   renewingMist: { name: "Renewing Mist", color: "#3ff3c0", style: "glow", self: true },
+  enrage: { name: "Enrage", color: "#ff3b2f", style: "fire", self: true },
+  shieldBlock: { name: "Shield Block", color: "#c9d6e8", style: "outline", self: true },
+  consecrated: { name: "Consecration", color: "#ffe680", style: "glow" },
+  beacon: { name: "Beacon of Light", color: "#fff2a8", style: "glow", self: true },
+  trueshot: { name: "Trueshot", color: "#aad372", style: "aura", self: true },
+  pws: { name: "Power Word: Shield", color: "#fff6c8", style: "outline", self: true },
+  riptide: { name: "Riptide", color: "#5ab4ff", style: "glow", self: true },
+  corruption: { name: "Corruption", color: "#6b3fa0", style: "fumes" },
+  unstable: { name: "Unstable Affliction", color: "#9b5cff", style: "shadow" },
+  kegSmash: { name: "Keg Smash", color: "#c88a3a", style: "fumes" },
+  celestialBrew: { name: "Celestial Brew", color: "#ffd36e", style: "outline", self: true },
+  regrowth: { name: "Regrowth", color: "#8cff7a", style: "glow", self: true },
+  bloodPlague: { name: "Blood Plague", color: "#d42a3c", style: "fumes" },
+  virulentPlague: { name: "Virulent Plague", color: "#a6e35a", style: "fumes" },
+  reversion: { name: "Reversion", color: "#7dffb3", style: "glow", self: true },
+  ebonMight: { name: "Ebon Might", color: "#b07dff", style: "aura", self: true },
 };
 
 /* What each move targets and leaves behind. Defaults: heal/buff → you, burst → an area, else 1 enemy. */
@@ -56,7 +72,7 @@ const EXTRAS = {
   "Chaos Bolt": { status: "felburn" },
   "Rain of Fire": { status: "felburn" },
   "Rising Sun Kick (critical hit)": { status: "prone" },
-  "Vivify": { status: "renewingMist" },
+  "Renewing Mist": { status: "renewingMist" },
   "Moonfire": { status: "moonfire", target: "enemy" },
   "Rejuvenation": { status: "rejuvenation" },
   "Shred": { status: "bleeding" },
@@ -70,15 +86,71 @@ const EXTRAS = {
   "Demon Spikes": { status: "demonSpikes" },
   "Fire Breath": { area: "cone", size: 30, fromSelf: true, status: "burning" },
   "Dream Breath": { status: "dreamBreath" },
+  // warrior
+  "Overpower": { status: "bleeding" },
+  "Enrage": { status: "enrage" },
+  "Thunder Clap": { area: "circle", size: 10, fromSelf: true, status: "stunned" },
+  "Shield Block": { status: "shieldBlock" },
+  // paladin
+  "Beacon of Light": { status: "beacon" },
+  "Consecration": { area: "circle", size: 10, fromSelf: true, status: "consecrated" },
+  "Templar's Verdict (critical hit)": { status: "judgment" },
+  // hunter
+  "Barbed Shot": { status: "bleeding" },
+  "Trueshot": { status: "trueshot" },
+  "Wildfire Bomb": { area: "circle", size: 10, status: "burning" },
+  "Serpent Sting": { status: "poisoned" },
+  // rogue
+  "Envenom (critical hit)": { status: "poisoned" },
+  "Between the Eyes (critical hit)": { status: "stunned" },
+  "Shuriken Storm": { area: "circle", size: 10, fromSelf: true },
+  // priest
+  "Power Word: Shield": { status: "pws" },
+  // shaman
+  "Lava Burst": { status: "burning" },
+  "Earthquake": { area: "circle", size: 20, status: "prone" },
+  "Lava Lash": { status: "burning" },
+  "Crash Lightning": { area: "cone", size: 15, fromSelf: true, status: "stormstrike" },
+  "Riptide": { status: "riptide" },
+  "Flame Shock": { status: "burning" },
+  // mage
+  "Ice Lance (critical hit)": { status: "chilled" },
+  "Blizzard": { area: "circle", size: 20, status: "chilled" },
+  // warlock
+  "Corruption": { status: "corruption", target: "enemy" },
+  "Unstable Affliction": { status: "unstable" },
+  "Hand of Gul'dan": { area: "circle", size: 10, status: "felburn" },
+  "Incinerate": { status: "felburn" },
+  // monk
+  "Keg Smash": { area: "circle", size: 10, status: "kegSmash" },
+  "Celestial Brew": { status: "celestialBrew" },
+  "Fists of Fury": { area: "cone", size: 15, fromSelf: true, status: "stunned" },
+  // druid
+  "Starfall": { area: "circle", size: 20, status: "moonfire" },
+  "Rake": { status: "bleeding" },
+  "Regrowth": { status: "regrowth" },
+  // death knight
+  "Blood Boil": { area: "circle", size: 10, fromSelf: true, status: "bloodPlague" },
+  "Frost Strike (critical hit)": { status: "chilled" },
+  "Scourge Strike": { status: "virulentPlague" },
+  "Outbreak": { area: "circle", size: 10, status: "virulentPlague" },
+  // demon hunter
+  "Sigil of Flame": { area: "circle", size: 10, status: "felburn" },
+  // evoker
+  "Disintegrate": { target: "area", area: "line", size: 60, fromSelf: true },
+  "Reversion": { status: "reversion" },
+  "Eruption": { area: "circle", size: 10, status: "burning" },
+  "Ebon Might": { status: "ebonMight" },
 };
 
 /* Dual wielders: every spec, or only the listed ones. */
-const DUAL = { rogue: true, demonHunter: true, monk: true, warrior: ["Fury"], deathKnight: ["Frost"], druid: ["Feral", "Guardian"] };
+const DUAL = { rogue: true, demonHunter: true, monk: true, warrior: ["Fury"], deathKnight: ["Frost"], druid: ["Feral", "Guardian"], shaman: ["Enhancement"] };
 
 const SHAPE = {
   greataxe: "axe", axe: "axe", warhammer: "hammer", maul: "hammer", mace: "hammer", dagger: "dagger",
-  greatsword: "sword", sword: "sword", longsword: "sword", scimitar: "glaive", claw: "claw", bite: "claw",
+  greatsword: "sword", sword: "sword", longsword: "sword", scimitar: "sword", claw: "claw", bite: "claw",
   flurry: "fist", unarmed: "fist", bow: "bow", crossbow: "bow", musket: "gun", rifle: "gun", warglaive: "glaive",
+  spear: "spear", shield: "shield",
 };
 
 const hash = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -90,7 +162,7 @@ export function planFor(classKey, spec, beat) {
   const target = x.target ?? (self ? "self" : beat.style === "burst" ? "area" : "enemy");
   const stance = beat.style === "melee" ? "melee" : beat.style === "ranged" || beat.style === "gun" ? "ranged" : "spell";
   const dualRule = DUAL[classKey];
-  const dual = stance === "melee" && (dualRule === true || (Array.isArray(dualRule) && dualRule.includes(spec)));
+  const dual = stance === "melee" && !beat.offhand && (dualRule === true || (Array.isArray(dualRule) && dualRule.includes(spec)));
   const shape = SHAPE[beat.weapon] ?? (stance === "ranged" ? (beat.style === "gun" ? "gun" : "bow") : "sword");
   const color = ELEMENT_COLORS[beat.element] ?? "#ffd100";
   const area = target === "area" ? { shape: x.area ?? "circle", size: x.size ?? 20, fromSelf: !!x.fromSelf } : null;
@@ -114,7 +186,9 @@ export function planFor(classKey, spec, beat) {
   return {
     label: beat.label, target, stance, dual, color, area, range, banner, fx,
     warglaive: beat.weapon === "warglaive",
-    weapons: stance === "spell" ? [] : dual ? [{ shape, hand: "main" }, { shape, hand: "off" }] : [{ shape, hand: "main" }],
+    weapons: stance === "spell" ? [] : dual ? [{ shape, hand: "main" }, { shape, hand: "off" }]
+      : stance === "melee" && beat.offhand ? [{ shape, hand: "main" }, { shape: SHAPE[beat.offhand] ?? beat.offhand, hand: "off" }]
+      : [{ shape, hand: "main" }],
     question: target === "self" ? `${verb} ${beat.label.replace(/ \(.*\)$/, "")} on yourself?` : `${verb} ${beat.label.replace(/ \(.*\)$/, "")}?`,
     yes: verb,
     float: beat.style === "heal" ? `+${amount}` : beat.style === "buff" ? beat.label : `-${amount}${beat.crit ? "!" : ""}`,
@@ -125,9 +199,8 @@ export function planFor(classKey, spec, beat) {
 }
 
 export function plansFor(classKey, spec) {
-  const c = CLASSES[classKey];
-  if (!c) return [];
-  return (c.specBeats?.[spec] ?? c.beats).map((b) => planFor(classKey, spec, b));
+  if (!CLASSES[classKey]) return [];
+  return beatsFor(classKey, spec).map((b) => planFor(classKey, spec, b));
 }
 
 /* -------------------------- SVG weapon silhouettes -------------------------- */
@@ -137,10 +210,17 @@ export function weaponSvg(shape) {
     case "axe": return `<path class="w-wood" d="M-2 14 L-2 -62 L2 -62 L2 14 Z"/><path class="w-metal" d="M2 -60 Q26 -66 30 -44 Q24 -30 2 -36 Z"/><path class="w-metal" d="M-2 -60 Q-20 -62 -22 -48 Q-16 -38 -2 -40 Z"/>`;
     case "hammer": return `<path class="w-wood" d="M-2 14 L-2 -52 L2 -52 L2 14 Z"/><rect class="w-metal" x="-14" y="-66" width="28" height="16" rx="2"/>`;
     case "dagger": return `<rect class="w-wood" x="-2" y="0" width="4" height="10"/><rect class="w-metal" x="-7" y="-2" width="14" height="3"/><path class="w-metal" d="M-3 -2 L0 -34 L3 -2 Z"/>`;
-    case "glaive": return `<rect class="w-wood" x="-2" y="-6" width="4" height="18"/><path class="w-accent" d="M0 -6 Q-30 -36 -6 -70 Q-16 -36 6 -14 Q22 -30 18 -50 Q30 -26 0 -6 Z"/>`;
+    // warglaive: a crescent blade held from a wrapped grip at its middle, barbs on the outer edge
+    case "glaive": return `<path class="w-hilt" d="M1 -11 L21 -15 L21 -10 L1 -6 Z M1 6 L21 10 L21 15 L1 11 Z"/>`
+      + `<path class="w-glaive" d="M2 -76 C38 -54 42 4 4 32 C23 6 23 -48 2 -76 Z"/>`
+      + `<path class="w-glaive" d="M30 -48 L43 -55 L33 -39 Z M33 -18 L46 -16 L33 -8 Z M27 9 L37 16 L25 17 Z"/>`
+      + `<path class="w-glaive-edge" d="M5 -71 C36 -51 39 2 7 27"/>`
+      + `<rect class="w-grip" x="-3" y="-13" width="6" height="26" rx="2"/><path class="w-grip-wrap" d="M-3 -7 L3 -5 M-3 -1 L3 1 M-3 5 L3 7"/>`;
     case "fist": return `<circle class="w-accent" cx="0" cy="-10" r="10"/><path class="w-skin" d="M-8 -14 L8 -14 L8 -4 L-8 -4 Z"/>`;
     case "claw": return `<path class="w-accent w-stroke" d="M-8 0 Q-12 -20 -4 -34 M0 0 Q-2 -22 6 -38 M8 0 Q8 -20 14 -32"/>`;
     case "bow": return `<path class="w-wood w-stroke" d="M0 -46 Q26 0 0 46" fill="none"/><path class="w-string" d="M0 -46 L0 46"/>`;
+    case "spear": return `<path class="w-wood" d="M-2 16 L-2 -60 L2 -60 L2 16 Z"/><path class="w-metal" d="M0 -84 L7 -62 L0 -56 L-7 -62 Z"/><path class="w-accent" d="M-5 -56 L5 -56 L3 -50 L-3 -50 Z"/>`;
+    case "shield": return `<path class="w-metal" d="M-20 -46 L20 -46 L20 -12 Q20 10 0 22 Q-20 10 -20 -12 Z"/><path class="w-accent" d="M-13 -39 L13 -39 L13 -13 Q13 3 0 12 Q-13 3 -13 -13 Z" opacity=".75"/><circle class="w-metal" cx="0" cy="-16" r="5"/>`;
     case "gun": return `<rect class="w-metal" x="-4" y="-62" width="7" height="44"/><path class="w-wood" d="M-6 -20 L5 -20 L9 10 L-8 10 Z"/>`;
     default: return `<rect class="w-wood" x="-2" y="2" width="4" height="12"/><rect class="w-metal" x="-10" y="-1" width="20" height="4"/><path class="w-metal" d="M-4 -1 L-4 -60 L0 -70 L4 -60 L4 -1 Z"/>`;
   }
@@ -263,7 +343,7 @@ export class ArenaDirector {
     const a = deg(ang);
     const main = this.$(".st-main"), off = this.$(".st-off"), front = this.$(".st-front");
     main.innerHTML = p.stance === "melee" ? weaponSvg(p.weapons[0].shape) : "";
-    off.innerHTML = p.dual ? weaponSvg(p.weapons[1].shape) : "";
+    off.innerHTML = p.weapons[1] ? weaponSvg(p.weapons[1].shape) : "";
     front.innerHTML = p.stance === "ranged" ? weaponSvg(p.weapons[0].shape) : "";
     // same angles as Azeroth Combat on the canvas: main hand +45°, off hand +240°, ranged at the aim
     main.setAttribute("transform", `rotate(${a + 45}) translate(${R + 6} 0) rotate(90) scale(.62)`);

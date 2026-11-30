@@ -220,6 +220,11 @@
 .w-wood.w-stroke { stroke: #7a4a22; }
 .w-accent.w-stroke { stroke: var(--fx); }
 .w-string { stroke: #eee; stroke-width: 1.5; }
+.w-glaive { fill: #5fd629; stroke: #173a08; stroke-width: 1.5; stroke-linejoin: round; filter: drop-shadow(0 0 5px #7dff3a); }
+.w-glaive-edge { fill: none; stroke: #eaffd2; stroke-width: 1.6; stroke-linecap: round; opacity: .85; }
+.w-hilt { fill: #3a3f2c; stroke: #111; stroke-width: 1.2; }
+.w-grip { fill: #4a2c14; stroke: #120a04; stroke-width: 1.2; }
+.w-grip-wrap { stroke: #8a6a3a; stroke-width: 1.2; }
 .st-main, .st-off, .st-front { filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.8)); }
 
 /* reticle */
@@ -380,3 +385,12 @@
 .acc-choice input[type=number] { width: 90px; margin-top: 6px; }
 .acc-choice small { color: var(--acc-muted); }
 .acc-review-sub2 { margin: 12px 0 2px; font-family: "Modesto Condensed", serif; font-size: 19px; color: var(--acc-gold); border-bottom: 1px solid rgba(138,113,40,.45); }
+
+/* specialization: role and summary under the chips */
+.acc-spec-info { margin: 6px 0 8px; font-size: 13px; line-height: 1.4; }
+.acc-role { display: inline-block; margin-right: 4px; padding: 0 7px; border-radius: 9px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #111; background: #e0c070; vertical-align: 1px; }
+.acc-role-tank { background: #6ea8ff; }
+.acc-role-healer { background: #6fe36f; }
+.acc-role-damage { background: #ff7a5c; }
+.acc-role-support { background: #c99bff; }
+.acc-preview-spec { font-weight: normal; }

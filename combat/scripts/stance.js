@@ -81,10 +81,23 @@ export function weaponShape(shape, len, accent = 0xffd100) {
       poly([-0.05, -0.1, -0.02, -0.1, -0.02, 0.1, -0.05, 0.1], metal);
       poly([-0.02, -0.05, 0.3, 0, -0.02, 0.05], metal);
       break;
-    case "glaive":
-      poly([-0.15, -0.03, 0.05, -0.03, 0.05, 0.03, -0.15, 0.03], wood);
-      poly([0.05, 0, 0.25, -0.3, 0.5, -0.12, 0.3, -0.08, 0.2, 0.02, 0.3, 0.12, 0.48, 0.16, 0.24, 0.3], accent);
+    case "glaive": {
+      // warglaive: the same outline as the character creator's (a crescent blade held from a wrapped grip
+      // at its middle). That one points up (-y); here it points along +x, so (x, y) → (-y, x) / 110.
+      const fel = 0x5fd629;
+      const m = (x, y) => [-y / 110, x / 110];
+      const bez = (a, b, c, d, n = 14) => Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / n, u = 1 - t;
+        return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
+      });
+      const shape = (pts, color, lw = 1.2) => poly(pts.flatMap(([x, y]) => m(x, y)), color, lw);
+      shape([[1, -11], [21, -15], [21, -10], [1, -6]], 0x3a3f2c, 1);
+      shape([[1, 6], [21, 10], [21, 15], [1, 11]], 0x3a3f2c, 1);
+      shape([...bez([2, -76], [38, -54], [42, 4], [4, 32]), ...bez([4, 32], [23, 6], [23, -48], [2, -76]).slice(1)], fel);
+      for (const barb of [[[30, -48], [43, -55], [33, -39]], [[33, -18], [46, -16], [33, -8]], [[27, 9], [37, 16], [25, 17]]]) shape(barb, fel, 1);
+      shape([[-3, -13], [3, -13], [3, 13], [-3, 13]], wood, 1);
       break;
+    }
     case "fist":
       gDisc(g, 0, 0, L * 0.16, accent, 0.9);
       gRing(g, 0, 0, L * 0.22, 2, accent, 0.6);
