@@ -573,3 +573,81 @@ export const STEPS = [
   ...SECTIONS.map((s) => ({ id: s.id, label: s.title, group: "Customize", icon: s.icon })),
   { id: "review", label: "Review & create", group: "Finish" },
 ];
+
+/*
+ * A background for each origin (2024-style): three abilities (the first gets +2 and the second +1 by default),
+ * two skills, a tool, an Origin feat and starting gear. Players can change any of it in the builder.
+ * Skills use dnd5e's keys: acr ani arc ath dec his ins itm inv med nat prc prf per rel slt ste sur.
+ */
+export const ORIGIN_BACKGROUNDS = {
+  "valley-of-trials":       { abilities: ["str", "con", "dex"], skills: ["ath", "itm"], tool: "Dice Set", feat: "Savage Attacker", gear: "Spear, shortbow and 20 arrows, Valley of Trials tabard, healer's kit, traveler's clothes" },
+  "razor-hill-militia":     { abilities: ["str", "wis", "con"], skills: ["ath", "prc"], tool: "Playing Card Set", feat: "Alert", gear: "Spear, light crossbow and 20 bolts, militia horn, lantern, manacles, traveler's clothes" },
+  "echo-isles":             { abilities: ["wis", "cha", "int"], skills: ["rel", "nat"], tool: "Herbalism Kit", feat: "Magic Initiate (Druid)", gear: "Ritual mask, loa fetish (holy symbol), herbalism kit, 2 candles, robe" },
+  "bloodhoof-village":      { abilities: ["wis", "con", "dex"], skills: ["ani", "sur"], tool: "Leatherworker's Tools", feat: "Tough", gear: "Hunting spear, sling, kodo-hide cloak, bedroll, waterskin" },
+  "elder-rise":             { abilities: ["wis", "int", "con"], skills: ["nat", "arc"], tool: "Herbalism Kit", feat: "Magic Initiate (Druid)", gear: "Quarterstaff, carved totem, book of druidic lore, herbalism kit, robe" },
+  "grimtotem-exile":        { abilities: ["con", "wis", "str"], skills: ["sur", "ste"], tool: "Cartographer's Tools", feat: "Lucky", gear: "Spear, broken Grimtotem charm, bedroll, traveler's clothes" },
+  "crossroads-caravan":     { abilities: ["con", "str", "wis"], skills: ["ath", "ins"], tool: "Land Vehicles", feat: "Alert", gear: "Spear, light crossbow and 20 bolts, signal whistle, caravan ledger, traveler's clothes" },
+  "warsong-lumber":         { abilities: ["str", "con", "wis"], skills: ["ath", "sur"], tool: "Carpenter's Tools", feat: "Crafter", gear: "Felling axe (greataxe), carpenter's tools, 50 feet of rope, work clothes" },
+  "warsong-offensive":      { abilities: ["con", "str", "wis"], skills: ["ath", "sur"], tool: "Dice Set", feat: "Tough", gear: "Greataxe, fur cloak, frostbite salve (healer's kit), Warsong insignia, traveler's clothes" },
+  "korkron-recruit":        { abilities: ["str", "con", "dex"], skills: ["ath", "itm"], tool: "Smith's Tools", feat: "Savage Attacker", gear: "Battleaxe, Kor'kron spaulder, whetstone, manacles, traveler's clothes" },
+  "burning-blade-penitent": { abilities: ["dex", "cha", "con"], skills: ["ste", "dec"], tool: "Thieves' Tools", feat: "Alert", gear: "Two daggers, thieves' tools, hooded cloak, scarred Burning Blade token" },
+  "sepulcher-deathstalker": { abilities: ["dex", "wis", "int"], skills: ["ste", "inv"], tool: "Poisoner's Kit", feat: "Alert", gear: "Two daggers, light crossbow and 20 bolts, poisoner's kit, dark cloak" },
+  "royal-apothecary":       { abilities: ["int", "con", "wis"], skills: ["med", "inv"], tool: "Alchemist's Supplies", feat: "Healer", gear: "Alchemist's supplies, 2 sealed vials, plague mask, apothecary's notes" },
+  "brill-revenant":         { abilities: ["con", "str", "wis"], skills: ["ani", "nat"], tool: "Carpenter's Tools", feat: "Tough", gear: "Sickle, shovel, iron pot, worn farm clothes, a family keepsake from before death" },
+  "silvermoon-ward":        { abilities: ["cha", "int", "wis"], skills: ["his", "per"], tool: "Calligrapher's Supplies", feat: "Skilled", gear: "Fine clothes, signet ring, scroll of pedigree, arcane lamp", gold: 25 },
+  "ratchet-runner":         { abilities: ["cha", "int", "con"], skills: ["per", "ins"], tool: "Navigator's Tools", feat: "Lucky", gear: "Ledger, abacus, waterproof satchel, rocket flare, traveler's clothes" },
+  "brackenwall-scout":      { abilities: ["dex", "wis", "con"], skills: ["sur", "ste"], tool: "Cartographer's Tools", feat: "Alert", gear: "Shortbow and 20 arrows, swamp boots, insect-repellent salve, bedroll" },
+  "huojin-pandaren":        { abilities: ["str", "wis", "dex"], skills: ["ath", "ins"], tool: "Brewer's Supplies", feat: "Tavern Brawler", gear: "Quarterstaff, brewer's supplies, travel gourd, robe" },
+  "vuldun-caravan":         { abilities: ["dex", "cha", "int"], skills: ["per", "sur"], tool: "Cartographer's Tools", feat: "Lucky", gear: "Scimitar, dust scarf, caravan map, trade goods, traveler's clothes" },
+  "westfall-farmhand":      { abilities: ["con", "str", "wis"], skills: ["ani", "nat"], tool: "Carpenter's Tools", feat: "Tough", gear: "Pitchfork (spear), sack of grain, iron pot, farm clothes" },
+  "stonemason-child":       { abilities: ["str", "int", "con"], skills: ["ins", "his"], tool: "Mason's Tools", feat: "Crafter", gear: "Mason's tools, hammer, Stonemasons' Guild token, work clothes" },
+  "stormwind-watch":        { abilities: ["str", "wis", "con"], skills: ["ath", "prc"], tool: "Dice Set", feat: "Alert", gear: "Spear, light crossbow and 20 bolts, watch tabard, lantern, manacles" },
+  "northshire-novice":      { abilities: ["wis", "cha", "int"], skills: ["rel", "med"], tool: "Calligrapher's Supplies", feat: "Magic Initiate (Cleric)", gear: "Holy symbol of the Light, prayer book, calligrapher's supplies, robe" },
+  "explorers-league":       { abilities: ["int", "dex", "wis"], skills: ["his", "inv"], tool: "Cartographer's Tools", feat: "Skilled", gear: "Rock hammer (light hammer), cartographer's tools, journal, lantern, 50 feet of rope" },
+  "aerie-peak":             { abilities: ["dex", "str", "wis"], skills: ["ani", "ath"], tool: "Air Vehicles", feat: "Tough", gear: "Two throwing hammers (light hammers), gryphon harness, goggles, traveler's clothes" },
+  "dark-iron-defector":     { abilities: ["con", "str", "int"], skills: ["his", "ins"], tool: "Smith's Tools", feat: "Crafter", gear: "Warhammer, smith's tools, ember-forged amulet, work clothes" },
+  "gnomeregan-exile":       { abilities: ["int", "dex", "con"], skills: ["arc", "inv"], tool: "Tinker's Tools", feat: "Crafter", gear: "Tinker's tools, oversized wrench (light hammer), scorched goggles, work clothes" },
+  "mechagon-tinker":        { abilities: ["int", "con", "dex"], skills: ["arc", "inv"], tool: "Tinker's Tools", feat: "Crafter", gear: "Tinker's tools, spare gears, oil can, work clothes" },
+  "sentinel-recruit":       { abilities: ["dex", "wis", "str"], skills: ["ath", "prc"], tool: "Woodcarver's Tools", feat: "Savage Attacker", gear: "Moonglaive (glaive), shortbow and 20 arrows, Sentinel cloak" },
+  "exodar-acolyte":         { abilities: ["wis", "int", "cha"], skills: ["rel", "arc"], tool: "Calligrapher's Supplies", feat: "Magic Initiate (Cleric)", gear: "Naaru crystal (holy symbol), prayer book, incense, robe" },
+  "gilnean-refugee":        { abilities: ["dex", "con", "wis"], skills: ["ins", "ste"], tool: "Thieves' Tools", feat: "Lucky", gear: "Dagger, tattered Gilnean coat, family locket, bedroll" },
+  "kul-tiran-sailor":       { abilities: ["str", "dex", "wis"], skills: ["ath", "prc"], tool: "Navigator's Tools", feat: "Tavern Brawler", gear: "Cutlass (scimitar), navigator's tools, 50 feet of rope, sailor's clothes" },
+  "theramore-guard":        { abilities: ["str", "con", "wis"], skills: ["ath", "ins"], tool: "Playing Card Set", feat: "Alert", gear: "Spear, shield, Theramore tabard, lantern, manacles" },
+  "tushui-pandaren":        { abilities: ["wis", "dex", "cha"], skills: ["ins", "rel"], tool: "Calligrapher's Supplies", feat: "Healer", gear: "Quarterstaff, calligraphy brushes, prayer beads, robe" },
+  "argent-dawn":            { abilities: ["str", "wis", "con"], skills: ["ath", "rel"], tool: "Smith's Tools", feat: "Tough", gear: "Longsword, Argent Dawn tabard, flask of holy water, commission seal" },
+  "kirin-tor":              { abilities: ["int", "con", "wis"], skills: ["arc", "his"], tool: "Calligrapher's Supplies", feat: "Magic Initiate (Wizard)", gear: "Quarterstaff, blank spellbook, calligrapher's supplies, violet robe" },
+  "cenarion-scout":         { abilities: ["dex", "wis", "con"], skills: ["sur", "nat"], tool: "Cartographer's Tools", feat: "Alert", gear: "Shortbow and 20 arrows, Cenarion cloak, sand goggles, bedroll" },
+  "moonglade-druid":        { abilities: ["wis", "con", "cha"], skills: ["nat", "med"], tool: "Herbalism Kit", feat: "Magic Initiate (Druid)", gear: "Quarterstaff, herbalism kit, vial of moonwell water, robe" },
+  "steamwheedle-agent":     { abilities: ["cha", "dex", "con"], skills: ["dec", "slt"], tool: "Forgery Kit", feat: "Skilled", gear: "Forgery kit, fine clothes, deck of marked cards, Steamwheedle badge" },
+  "darkmoon-faire":         { abilities: ["cha", "dex", "str"], skills: ["acr", "prf"], tool: "Lute", feat: "Musician", gear: "Lute, Darkmoon prize tickets, costume, hand mirror" },
+  "forbidden-reach":        { abilities: ["cha", "con", "wis"], skills: ["arc", "ins"], tool: "Herbalism Kit", feat: "Alert", gear: "Scale-patterned cloak, journal of the Reach, herbalism kit, traveler's clothes" },
+  "khaz-algar":             { abilities: ["con", "str", "int"], skills: ["his", "ath"], tool: "Mason's Tools", feat: "Tough", gear: "Warhammer, mason's tools, rune-stone of the Earthen, work clothes" },
+  "harandar":               { abilities: ["wis", "dex", "con"], skills: ["nat", "sur"], tool: "Herbalism Kit", feat: "Lucky", gear: "Spear, herbalism kit, root-woven satchel, bedroll" },
+};
+
+/* For a homemade origin: a background built from its suggested background type. */
+export const BACKGROUND_ARCHETYPES = {
+  Acolyte:     { abilities: ["wis", "int", "cha"], skills: ["ins", "rel"], tool: "Calligrapher's Supplies", feat: "Magic Initiate (Cleric)", gear: "Holy symbol, prayer book, robe" },
+  Artisan:     { abilities: ["str", "int", "dex"], skills: ["inv", "per"], tool: "Smith's Tools", feat: "Crafter", gear: "Artisan's tools, work clothes, guild token" },
+  Charlatan:   { abilities: ["cha", "dex", "con"], skills: ["dec", "slt"], tool: "Forgery Kit", feat: "Skilled", gear: "Forgery kit, costume, fine clothes" },
+  Criminal:    { abilities: ["dex", "con", "int"], skills: ["slt", "ste"], tool: "Thieves' Tools", feat: "Alert", gear: "Two daggers, thieves' tools, crowbar, dark cloak" },
+  Entertainer: { abilities: ["cha", "dex", "str"], skills: ["acr", "prf"], tool: "Lute", feat: "Musician", gear: "Musical instrument, costume, mirror" },
+  Farmer:      { abilities: ["con", "str", "wis"], skills: ["ani", "nat"], tool: "Carpenter's Tools", feat: "Tough", gear: "Sickle, iron pot, shovel, work clothes" },
+  Guard:       { abilities: ["str", "wis", "int"], skills: ["ath", "prc"], tool: "Dice Set", feat: "Alert", gear: "Spear, light crossbow and 20 bolts, lantern, manacles" },
+  Guide:       { abilities: ["dex", "wis", "con"], skills: ["ste", "sur"], tool: "Cartographer's Tools", feat: "Magic Initiate (Druid)", gear: "Shortbow and 20 arrows, bedroll, traveler's clothes" },
+  Hermit:      { abilities: ["wis", "con", "cha"], skills: ["med", "rel"], tool: "Herbalism Kit", feat: "Healer", gear: "Quarterstaff, herbalism kit, philosophy book" },
+  Merchant:    { abilities: ["cha", "int", "con"], skills: ["ani", "per"], tool: "Navigator's Tools", feat: "Lucky", gear: "Ledger, abacus, traveler's clothes, trade goods" },
+  Noble:       { abilities: ["cha", "int", "str"], skills: ["his", "per"], tool: "Dice Set", feat: "Skilled", gear: "Fine clothes, signet ring, scroll of pedigree", gold: 25 },
+  Sage:        { abilities: ["int", "wis", "con"], skills: ["arc", "his"], tool: "Calligrapher's Supplies", feat: "Magic Initiate (Wizard)", gear: "Quarterstaff, book of lore, ink and parchment, robe" },
+  Sailor:      { abilities: ["str", "dex", "wis"], skills: ["acr", "prc"], tool: "Navigator's Tools", feat: "Tavern Brawler", gear: "Dagger, navigator's tools, 50 feet of rope, sailor's clothes" },
+  Scribe:      { abilities: ["int", "dex", "wis"], skills: ["inv", "prc"], tool: "Calligrapher's Supplies", feat: "Skilled", gear: "Calligrapher's supplies, fine clothes, lamp" },
+  Soldier:     { abilities: ["str", "con", "dex"], skills: ["ath", "itm"], tool: "Dice Set", feat: "Savage Attacker", gear: "Spear, shortbow and 20 arrows, healer's kit, traveler's clothes" },
+  Wayfarer:    { abilities: ["dex", "wis", "cha"], skills: ["ins", "ste"], tool: "Thieves' Tools", feat: "Lucky", gear: "Two daggers, bedroll, traveler's clothes" },
+};
+
+/** The background an origin gives (null when there isn't one). origin: an ORIGINS entry or a custom origin. */
+export function originBackground(origin) {
+  if (!origin) return null;
+  const base = ORIGIN_BACKGROUNDS[origin.id] ?? BACKGROUND_ARCHETYPES[origin.background] ?? BACKGROUND_ARCHETYPES.Wayfarer;
+  return { ...base, gold: base.gold ?? 15, name: origin.name || "Custom origin", description: origin.summary ?? "", originId: origin.id ?? "custom", type: origin.background ?? "" };
+}

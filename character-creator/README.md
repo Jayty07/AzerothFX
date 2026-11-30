@@ -114,3 +114,29 @@ Rules come from your world first (anything you imported) and then the dnd5e syst
 The class page's combat preview plays your specialization's signature moves. All 39 specializations have their own set: Fury dual-wields, Protection fights with sword and shield, Survival uses a spear and bombs, Restoration heals, and so on. Pick a specialization to watch its moves; the spec's role (Tank, Healer, Damage, Support) and a one-line summary appear under the buttons. "Watch on the battlefield" plays the same set with Azeroth FX.
 
 **Watch on the battlefield** plays the moves on the open scene. With a token selected (and another targeted), it plays on them. Otherwise it draws two stand-in tokens in the middle of your view for the length of the showcase: your hero (your class art, or the class color and initials, with your character's name) and a training dummy. Only you see them, and nothing is added to the scene.
+
+
+## Title screen
+
+The creator opens on a title screen in the spirit of a game's login screen. It has a night sky over mountains, drifting fog and embers, the campaign's name on a banner and a realm box.
+- **Continue** picks up your draft, and **Create New Character** starts over (after asking).
+- **Options** (GM), **Credits** and **Quit** sit in the corner. The speaker button mutes the music.
+- Click the "Azeroth" title in the creator's sidebar to come back to it.
+
+Set your own background picture in **Title screen picture**, or turn the title screen off per player with **Show the title screen**.
+
+## Music
+
+Music plays while the creator is open, for you alone:
+- one track for the title screen and before a faction is chosen;
+- one each for Horde, Alliance and Neutral, crossfading when you pick a faction.
+
+The scene's playlist music fades down meanwhile and comes back when you close the creator.
+
+Four original loops are built in, made for this module with `tools/make_music.py`: a slow cinematic theme, war drums and a horn, strings and harp, and mystical pads with chimes. Replace any of them in the settings (**Music: Horde** and so on) with an audio file, or with a playlist written as `playlist:Name`, using music you have the right to use. Each player has an on/off switch, a volume slider and **Fade the scene's music while the creator is open**.
+
+## Backgrounds from your origin
+
+Each of the 43 origins comes with its own background, named after it (Valley of Trials Recruit, Echo Isles Initiate, Kirin Tor Apprentice...). It has three abilities (+2/+1 by default), two skills, a tool, an Origin feat and gear that fit the origin's story. A homemade origin gets one built from its suggested background type.
+
+Picking an origin fills it in on the Background step, starred at the top. Change origins and it follows along. Once you edit it, or choose a different background, it stays as you left it. **Reset to my origin** brings it back.
