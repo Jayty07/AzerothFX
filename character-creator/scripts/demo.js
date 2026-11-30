@@ -210,12 +210,12 @@ export function weaponSvg(shape) {
     case "axe": return `<path class="w-wood" d="M-2 14 L-2 -62 L2 -62 L2 14 Z"/><path class="w-metal" d="M2 -60 Q26 -66 30 -44 Q24 -30 2 -36 Z"/><path class="w-metal" d="M-2 -60 Q-20 -62 -22 -48 Q-16 -38 -2 -40 Z"/>`;
     case "hammer": return `<path class="w-wood" d="M-2 14 L-2 -52 L2 -52 L2 14 Z"/><rect class="w-metal" x="-14" y="-66" width="28" height="16" rx="2"/>`;
     case "dagger": return `<rect class="w-wood" x="-2" y="0" width="4" height="10"/><rect class="w-metal" x="-7" y="-2" width="14" height="3"/><path class="w-metal" d="M-3 -2 L0 -34 L3 -2 Z"/>`;
-    // warglaive: a crescent blade held from a wrapped grip at its middle, barbs on the outer edge
-    case "glaive": return `<path class="w-hilt" d="M1 -11 L21 -15 L21 -10 L1 -6 Z M1 6 L21 10 L21 15 L1 11 Z"/>`
-      + `<path class="w-glaive" d="M2 -76 C38 -54 42 4 4 32 C23 6 23 -48 2 -76 Z"/>`
-      + `<path class="w-glaive" d="M30 -48 L43 -55 L33 -39 Z M33 -18 L46 -16 L33 -8 Z M27 9 L37 16 L25 17 Z"/>`
-      + `<path class="w-glaive-edge" d="M5 -71 C36 -51 39 2 7 27"/>`
-      + `<rect class="w-grip" x="-3" y="-13" width="6" height="26" rx="2"/><path class="w-grip-wrap" d="M-3 -7 L3 -5 M-3 -1 L3 1 M-3 5 L3 7"/>`;
+    // warglaive (original design): a blade at each end, tilted slightly toward the wielder, a guard in the
+    // middle and the handle behind it. Drawn across the aim: "up" (away from the wielder) is -y.
+    case "glaive": return `<rect class="w-grip" x="-10" y="-3" width="20" height="7" rx="2.5"/><path class="w-grip-wrap" d="M-6 -3 L-4 4 M-1 -3 L1 4 M4 -3 L6 4"/>`
+      + `<path class="w-blade" d="M10 -17 C30 -27 53 -20 68 8 C52 -6 32 -8 12 -6 Z"/><path class="w-blade" d="M-10 -17 C-30 -27 -53 -20 -68 8 C-52 -6 -32 -8 -12 -6 Z"/>`
+      + `<path class="w-fel-edge" d="M12 -18.5 C31 -27.5 52 -21 66 4"/><path class="w-fel-edge" d="M-12 -18.5 C-31 -27.5 -52 -21 -66 4"/>`
+      + `<path class="w-guard" d="M0 -25 L13 -19 L15 -7 L0 -2 L-15 -7 L-13 -19 Z"/><path class="w-guard-ridge" d="M-13 -13 L13 -13"/><circle class="w-gem" cx="0" cy="-13" r="3.6"/>`;
     case "fist": return `<circle class="w-accent" cx="0" cy="-10" r="10"/><path class="w-skin" d="M-8 -14 L8 -14 L8 -4 L-8 -4 Z"/>`;
     case "claw": return `<path class="w-accent w-stroke" d="M-8 0 Q-12 -20 -4 -34 M0 0 Q-2 -22 6 -38 M8 0 Q8 -20 14 -32"/>`;
     case "bow": return `<path class="w-wood w-stroke" d="M0 -46 Q26 0 0 46" fill="none"/><path class="w-string" d="M0 -46 L0 46"/>`;
