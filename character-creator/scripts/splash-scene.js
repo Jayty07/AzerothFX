@@ -15,7 +15,7 @@ const bannerPaths = (x, y, w, h) => {
 };
 const banner = (x, y, w, h, dur, id) => `
   <g class="sc-banner">
-    <path fill="url(#sc-cloth)" stroke="#1a0503" stroke-width="2"><animate attributeName="d" dur="${dur}s" repeatCount="indefinite" values="${bannerPaths(x, y, w, h)}" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/></path>
+    <path d="${bannerPaths(x, y, w, h).split(";")[0]}" fill="url(#sc-cloth)" stroke="#1a0503" stroke-width="2"><animate attributeName="d" dur="${dur}s" repeatCount="indefinite" values="${bannerPaths(x, y, w, h)}" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/></path>
     <g class="sc-crest" transform="translate(${x + w * 0.42} ${y + h * 0.42}) scale(${w / 120})">
       <circle r="18" fill="none" stroke="#2a0a05" stroke-width="4"/>
       <path d="M-20 -20 L20 20 M20 -20 L-20 20" stroke="#2a0a05" stroke-width="5" stroke-linecap="round"/>
@@ -146,8 +146,14 @@ export function sceneFront() {
 
 /* ------------------------------------------------------------------ canvas: embers, sand, lightning */
 
+/** The motion level to use: "full", "gentle" or "still". "auto" is full, or gentle when the system asks for reduced motion. */
+export function splashMotion(setting = "auto") {
+  if (["full", "gentle", "still"].includes(setting)) return setting;
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "gentle" : "full";
+}
+
 export class SplashFX {
-  constructor(root, { still = false } = {}) {
+  constructor(root, { motion = "full" } = {}) {
     this.root = root;
     this.sky = root.querySelector(".sc-canvas-sky");
     this.front = root.querySelector(".sc-canvas-front");
@@ -158,7 +164,9 @@ export class SplashFX {
     this.bolts = [];
     this.nextBolt = 2.5;
     this.last = 0;
-    this.reduced = still || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    this.motion = motion;
+    this.reduced = motion === "still";
+    this.allowBolts = motion === "full";
     this.sprite = SplashFX.emberSprite();
   }
 
@@ -271,7 +279,7 @@ export class SplashFX {
     for (let i = 0; i < 2; i++) if (Math.random() < dt * 28) this.spawnEmber();
     if (Math.random() < dt * 9) this.spawnSand();
     this.nextBolt -= dt;
-    if (this.nextBolt <= 0) {
+    if (this.allowBolts && this.nextBolt <= 0) {
       this.spawnBolt();
       if (Math.random() < 0.35) setTimeout(() => this.running && this.spawnBolt(), 180 + Math.random() * 220);
       this.nextBolt = 4 + Math.random() * 8;
