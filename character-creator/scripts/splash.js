@@ -3,6 +3,7 @@
  * Original art only (a night sky, mountains, fog and embers drawn in CSS and SVG), or your own picture.
  */
 import { CLASSES, SPECIES, FACTIONS } from "./data.js";
+import { sceneBack, sceneFront, TAGLINE } from "./splash-scene.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -42,11 +43,14 @@ export function renderSplash(state, ctx = {}) {
   const fac = FACTIONS[state.faction];
   const realm = ctx.realm || "Honor's End";
   return `
-  <div class="acc-splash ${ctx.splashArt ? "has-art" : ""}">
+  <div class="acc-splash ${ctx.splashArt ? "has-art" : ""} ${ctx.still ? "sc-still" : ""}">
     <div class="acc-splash-bg">
-      ${ctx.splashArt ? `<img class="acc-splash-art" src="${esc(ctx.splashArt)}" alt="">` : `<div class="acc-splash-sky"></div><div class="acc-splash-moon"></div>${mountains()}`}
+      <div class="acc-splash-cam">
+        ${ctx.splashArt ? `<img class="acc-splash-art" src="${esc(ctx.splashArt)}" alt="">` : `${sceneBack()}<canvas class="sc-canvas-sky"></canvas>${sceneFront()}`}
+        <canvas class="sc-canvas-front"></canvas>
+      </div>
+      <div class="sc-flash"></div>
       <div class="acc-splash-fog f1"></div><div class="acc-splash-fog f2"></div>
-      <div class="acc-splash-embers">${embers()}</div>
       <div class="acc-splash-vignette"></div>
     </div>
 
@@ -57,6 +61,7 @@ export function renderSplash(state, ctx = {}) {
       <h1>Azeroth</h1>
       <div class="acc-splash-sub">Character Creator</div>
       <div class="acc-splash-banner">${esc(realm)}</div>
+      <div class="acc-splash-tagline">${esc(ctx.tagline ?? TAGLINE)}</div>
     </header>
 
     <div class="acc-splash-center">

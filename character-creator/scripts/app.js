@@ -6,6 +6,7 @@ import { ArenaDirector, plansFor, playOnBattlefield } from "./demo.js";
 import { loadArt } from "./art.js";
 import { music } from "./music.js";
 import { renderSplash, hasProgress } from "./splash.js";
+import { SplashFX } from "./splash-scene.js";
 import { prepareBuild, buildCharacter } from "./setup.js";
 import { defaultBuild } from "./build-steps.js";
 import { finalScores, suggestStandard, POINT_COST, pointsSpent, spellDetail } from "./rules.js";
@@ -119,6 +120,7 @@ export class CharacterCreator extends ApplicationV2 {
         musicOn: get("musicEnabled") !== false,
         isGM: !!game.user?.isGM,
         credits: this._credits,
+        still: get("splashAnimated") === false,
       });
     }
     const owned = game.actors.filter((a) => a.type === "character" && a.isOwner).map((a) => ({ id: a.id, name: a.name }));
@@ -157,7 +159,13 @@ export class CharacterCreator extends ApplicationV2 {
     }
     this.element.classList.toggle("acc-on-splash", !!this._splash);
     music.play(this._splash ? "menu" : this.draft.faction ?? "menu");
-    if (this._splash) return;
+    this._fx?.stop();
+    this._fx = null;
+    if (this._splash) {
+      const root = this.element.querySelector(".acc-splash");
+      if (root) { this._fx = new SplashFX(root, { still: root.classList.contains("sc-still") }); this._fx.start(); }
+      return;
+    }
     this._startArena();
     // back to the top only when the step changes (not when picking a spell, say)
     if (this._shownStep !== this.draft.step) this.element.querySelector(".acc-main")?.scrollTo?.(0, 0);
@@ -166,6 +174,7 @@ export class CharacterCreator extends ApplicationV2 {
 
   _onClose(options) {
     this._stopArena();
+    this._fx?.stop();
     music.stop();
     super._onClose?.(options);
   }
