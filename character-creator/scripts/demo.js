@@ -253,7 +253,10 @@ export class ArenaDirector {
     this.i = 0;
     this.token = 0;
     this.pos = { ...HOME };
-    this.reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    // follows "Title screen motion": only Still skips the animation (Automatic and Gentle play it)
+    let motion = "auto";
+    try { motion = game.settings.get("azeroth-character-creator", "splashMotion") ?? "auto"; } catch { /* default */ }
+    this.reduced = motion === "still";
   }
 
   start() { this.loop(this.token); }

@@ -129,7 +129,11 @@ The camera pushes in slowly. It's all original art (the banners carry a crossed-
 - **Options** (GM), **Credits** and **Quit** sit in the corner. The speaker button mutes the music.
 - Click the "Azeroth" title in the creator's sidebar to come back to it.
 
-Set your own background picture in **Title screen picture**, or turn the title screen off per player with **Show the title screen**. **Animated title screen** (per player) shows a still frame instead, for slower computers; it also stays still when the system asks for reduced motion.
+Set your own background picture in **Title screen picture**, or turn the title screen off per player with **Show the title screen**. **Title screen motion** (per player) has four levels:
+- **Automatic** (default): full animation, or Gentle when your computer asks for reduced motion.
+- **Full:** everything.
+- **Gentle:** flames, embers, smoke, banners, clouds and sand still move, without the camera push-in or lightning flashes.
+- **Still:** a single frame, for slower computers. This also makes the class preview skip its animation.
 
 ## Music
 

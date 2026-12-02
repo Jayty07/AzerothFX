@@ -43,7 +43,7 @@ export function renderSplash(state, ctx = {}) {
   const fac = FACTIONS[state.faction];
   const realm = ctx.realm || "Honor's End";
   return `
-  <div class="acc-splash ${ctx.splashArt ? "has-art" : ""} ${ctx.still ? "sc-still" : ""}">
+  <div class="acc-splash ${ctx.splashArt ? "has-art" : ""} sc-${ctx.motion ?? "full"}" data-motion="${ctx.motion ?? "full"}">
     <div class="acc-splash-bg">
       <div class="acc-splash-cam">
         ${ctx.splashArt ? `<img class="acc-splash-art" src="${esc(ctx.splashArt)}" alt="">` : `${sceneBack()}<canvas class="sc-canvas-sky"></canvas>${sceneFront()}`}
