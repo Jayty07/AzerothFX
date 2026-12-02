@@ -513,3 +513,53 @@
 .acc-splash-credits-box { max-width: 520px; padding: 20px 26px; background: linear-gradient(180deg, #1c1712, #0e0b08); border: 2px solid #7a6220; border-radius: 8px; box-shadow: 0 0 0 1px #000, 0 10px 30px #000; font-size: 14px; line-height: 1.5; }
 .acc-splash-credits-box h2 { margin: 0 0 8px; border: none; font-family: "Modesto Condensed", serif; font-size: 30px; color: #ffd36e; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .acc-ember, .acc-splash-fog, .acc-splash-art, .acc-splash-sky { animation: none; } }
+
+/* ------------------------------ title screen: Durotar at dusk ------------------------------ */
+.acc-splash-cam { position: absolute; inset: 0; transform-origin: 55% 70%; animation: sc-cam 46s ease-in-out infinite alternate; }
+@keyframes sc-cam { from { transform: scale(1); } to { transform: scale(1.07) translate(-1%, -.5%); } }
+.acc-splash-cam > svg, .acc-splash-cam > canvas, .acc-splash-cam > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.acc-splash-cam > canvas { pointer-events: none; }
+.sc-svg .sc-rays { transform-box: view-box; transform-origin: 1060px 520px; animation: sc-rays 26s ease-in-out infinite alternate; }
+@keyframes sc-rays { from { transform: rotate(-3deg); opacity: .65; } to { transform: rotate(3deg); opacity: 1; } }
+.sc-svg .sc-sun { transform-box: view-box; transform-origin: 1060px 520px; animation: sc-sun 7s ease-in-out infinite alternate; }
+@keyframes sc-sun { from { transform: scale(.97); } to { transform: scale(1.04); } }
+.sc-svg .sc-clouds.back { animation: sc-drift-a 110s linear infinite alternate; }
+.sc-svg .sc-clouds.front { animation: sc-drift-b 70s linear infinite alternate; }
+@keyframes sc-drift-a { from { transform: translateX(0); } to { transform: translateX(-520px); } }
+@keyframes sc-drift-b { from { transform: translateX(-340px); } to { transform: translateX(160px); } }
+.acc-splash.sc-lit .sc-clouds { filter: brightness(2.2) saturate(.6); }
+.acc-splash.sc-lit .sc-back { filter: brightness(1.25); }
+.sc-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(ellipse at 50% 15%, rgba(220,200,255,.9), rgba(160,140,255,.25) 50%, transparent 75%); }
+/* wind riders */
+.sc-svg .sc-rider { fill: #12060a; }
+.sc-svg .sc-rider.r1 { animation: sc-rider1 30s linear infinite; animation-delay: -6s; }
+.sc-svg .sc-rider.r2 { animation: sc-rider2 42s linear infinite; animation-delay: -24s; }
+@keyframes sc-rider1 { from { transform: translate(-120px, 230px) scale(.9); } 50% { transform: translate(760px, 170px) scale(.9); } to { transform: translate(1720px, 210px) scale(.9); } }
+@keyframes sc-rider2 { from { transform: translate(1720px, 330px) scale(-.6, .6); } to { transform: translate(-120px, 290px) scale(-.6, .6); } }
+.sc-svg .sc-rider .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flap .55s ease-in-out infinite alternate; }
+@keyframes sc-flap { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+/* smoke from the raided caravans */
+.sc-svg .sc-smoke .puff { transform-box: fill-box; transform-origin: 50% 50%; animation: sc-puff 9.6s linear infinite; opacity: 0; }
+@keyframes sc-puff { 0% { transform: translate(0, 0) scale(.35); opacity: 0; } 12% { opacity: .9; } 100% { transform: translate(70px, -300px) scale(2.8); opacity: 0; } }
+/* fire */
+.sc-svg .sc-glow { transform-box: fill-box; transform-origin: 50% 50%; animation: sc-glow 1.9s ease-in-out infinite alternate; }
+@keyframes sc-glow { from { opacity: .65; transform: scale(.94); } to { opacity: 1; transform: scale(1.05); } }
+.sc-svg .sc-flames path { transform-box: fill-box; transform-origin: 50% 100%; }
+.sc-svg .sc-flames .f1 { animation: sc-flick1 .42s ease-in-out infinite alternate; }
+.sc-svg .sc-flames .f2 { animation: sc-flick2 .31s ease-in-out infinite alternate; }
+.sc-svg .sc-flames .f3 { animation: sc-flick1 .23s ease-in-out infinite alternate; }
+@keyframes sc-flick1 { from { transform: scale(1, 1) skewX(-4deg); } to { transform: scale(.92, 1.14) skewX(5deg); } }
+@keyframes sc-flick2 { from { transform: scale(1.04, .9) skewX(6deg); } to { transform: scale(.94, 1.12) skewX(-5deg); } }
+.sc-svg .sc-gate { animation: sc-gate 2.3s ease-in-out infinite alternate; }
+@keyframes sc-gate { from { filter: brightness(.85); } to { filter: brightness(1.25); } }
+.sc-svg .sc-window { animation: sc-window 3.1s steps(6) infinite; }
+.sc-svg .sc-window.w2 { animation-duration: 2.3s; } .sc-svg .sc-window.w3 { animation-duration: 4.2s; }
+@keyframes sc-window { 0%, 100% { opacity: 1; } 30% { opacity: .55; } 60% { opacity: .85; } 80% { opacity: .4; } }
+.sc-svg .sc-haze { animation: sc-haze 9s ease-in-out infinite alternate; }
+@keyframes sc-haze { from { opacity: .6; } to { opacity: 1; } }
+.acc-splash .acc-splash-fog { background: radial-gradient(ellipse at 30% 80%, rgba(255,150,80,.28), transparent 60%), radial-gradient(ellipse at 75% 90%, rgba(220,110,60,.25), transparent 55%); }
+.acc-splash-tagline { margin-top: 12px; font-family: "Signika", sans-serif; font-style: italic; font-size: 15px; color: #f1d9b0; text-shadow: 0 2px 4px #000, 0 0 12px rgba(0,0,0,.8); max-width: 640px; }
+.acc-splash.sc-still .acc-splash-cam, .acc-splash.sc-still .sc-svg *, .acc-splash.sc-still .acc-splash-fog { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .acc-splash-cam, .sc-svg *, .sc-svg .sc-rider { animation: none !important; }
+}

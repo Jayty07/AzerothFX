@@ -118,12 +118,18 @@ The class page's combat preview plays your specialization's signature moves. All
 
 ## Title screen
 
-The creator opens on a title screen in the spirit of a game's login screen. It has a night sky over mountains, drifting fog and embers, the campaign's name on a banner and a realm box.
+The creator opens on a title screen in the spirit of a game's login screen. It's an animated scene from the campaign: Durotar at dusk, on the eve of the new warchief.
+- A blood-red sunset with light rays and storm clouds rolling over, with lightning forking through them and lighting up the sky.
+- Red mesas, and the spiked walls of a war-fortress with a burning gate.
+- Banners whipping in the wind, braziers throwing off embers, wind riders crossing the sky and sand blowing across the ground.
+- Smoke rising from burning caravans on the horizon, with the tagline "Not every fire on the horizon was lit by the Alliance."
+
+The camera pushes in slowly. It's all original art (the banners carry a crossed-axes crest), with the campaign's name on a banner and a realm box.
 - **Continue** picks up your draft, and **Create New Character** starts over (after asking).
 - **Options** (GM), **Credits** and **Quit** sit in the corner. The speaker button mutes the music.
 - Click the "Azeroth" title in the creator's sidebar to come back to it.
 
-Set your own background picture in **Title screen picture**, or turn the title screen off per player with **Show the title screen**.
+Set your own background picture in **Title screen picture**, or turn the title screen off per player with **Show the title screen**. **Animated title screen** (per player) shows a still frame instead, for slower computers; it also stays still when the system asks for reduced motion.
 
 ## Music
 

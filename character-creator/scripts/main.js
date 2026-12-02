@@ -30,6 +30,7 @@ Hooks.once("init", () => {
   });
   registerMusicSettings();
   game.settings.register(MODULE_ID, "showSplash", { name: "Show the title screen", hint: "Open the character creator on a title screen, with Continue and Create New Character.", scope: "client", config: true, type: Boolean, default: true });
+  game.settings.register(MODULE_ID, "splashAnimated", { name: "Animated title screen", hint: "Lightning, embers, smoke, banners and drifting clouds on the title screen. Turn off on slower computers for a still picture.", scope: "client", config: true, type: Boolean, default: true, onChange: () => { if (instance?.rendered) instance.render(); } });
   game.settings.register(MODULE_ID, "splashArt", { name: "Title screen picture", hint: "Your own background picture for the title screen (use art you have the right to use). Leave empty for the built-in night sky.", scope: "world", config: true, type: String, default: "", filePicker: "image", onChange: () => { if (instance?.rendered) instance.render(); } });
   game.settings.register(MODULE_ID, "autoOpen", {
     name: "Open the creator for players without a character",
