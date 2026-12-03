@@ -7,6 +7,7 @@ import { loadArt } from "./art.js";
 import { music } from "./music.js";
 import { renderSplash, hasProgress } from "./splash.js";
 import { SplashFX, splashMotion } from "./splash-scene.js";
+import { draftFromActor, draftSnapshot, editableCharacters } from "./edit.js";
 import { prepareBuild, buildCharacter } from "./setup.js";
 import { defaultBuild } from "./build-steps.js";
 import { finalScores, suggestStandard, POINT_COST, pointsSpent, spellDetail } from "./rules.js";
@@ -15,10 +16,10 @@ import { renderApp, defaultState, validate, buildBiography, detailsFields, selec
 export const MODULE_ID = "azeroth-character-creator";
 const { ApplicationV2 } = foundry.applications.api;
 
-const draftKey = () => `${MODULE_ID}.draft.${game.user?.id ?? "anon"}`;
-function loadDraft() {
+const draftKey = (actorId = null) => `${MODULE_ID}.draft.${game.user?.id ?? "anon"}${actorId ? `.edit.${actorId}` : ""}`;
+function loadDraft(actorId = null) {
   try {
-    const raw = localStorage.getItem(draftKey());
+    const raw = localStorage.getItem(draftKey(actorId));
     return raw ? { ...defaultState(), ...JSON.parse(raw) } : null;
   } catch {
     return null;
@@ -26,7 +27,7 @@ function loadDraft() {
 }
 function saveDraft(state) {
   try {
-    localStorage.setItem(draftKey(), JSON.stringify(state));
+    localStorage.setItem(draftKey(state?.editing), JSON.stringify(state));
   } catch {
     /* storage full or blocked */
   }
@@ -83,6 +84,9 @@ export class CharacterCreator extends ApplicationV2 {
       splashContinue: CharacterCreator.onSplashContinue,
       splashOptions: CharacterCreator.onSplashOptions,
       splashCredits: CharacterCreator.onSplashCredits,
+      splashPick: CharacterCreator.onSplashPick,
+      editActor: CharacterCreator.onEditActor,
+      stopEdit: CharacterCreator.onStopEdit,
       splashQuit: CharacterCreator.onSplashQuit,
       musicToggle: CharacterCreator.onMusicToggle,
       customBg: CharacterCreator.onCustomBg,
@@ -99,13 +103,14 @@ export class CharacterCreator extends ApplicationV2 {
     if (!STEPS.some((st) => st.id === this.draft.step)) this.draft.step = "faction";
     // drafts saved before the builder existed
     this.draft.build = foundry.utils.mergeObject(defaultBuild(), this.draft.build ?? {}, { inplace: false });
-    if (options.actor) this.draft.options.mode = options.actor.id;
+    if (options.actor) this.draft = loadDraft(options.actor.id) ?? draftFromActor(options.actor);
     this._arenaTimer = null;
     this._bound = false;
     let splash = true;
     try { splash = game.settings.get("azeroth-character-creator", "showSplash") !== false; } catch { /* default on */ }
     this._splash = splash && !options.actor && !options.skipSplash;
     this._credits = false;
+    this._picking = false;
   }
 
   /* ------------------------------ rendering ------------------------------ */
@@ -120,6 +125,9 @@ export class CharacterCreator extends ApplicationV2 {
         musicOn: get("musicEnabled") !== false,
         isGM: !!game.user?.isGM,
         credits: this._credits,
+        picking: this._picking,
+        characters: editableCharacters(),
+        editing: this.draft.editing ? game.actors.get(this.draft.editing)?.name ?? null : null,
         motion: splashMotion(get("splashMotion")),
       });
     }
@@ -197,6 +205,7 @@ export class CharacterCreator extends ApplicationV2 {
       node = node[path[i]];
     }
     if (name.startsWith("build.customBg.") && this.draft.build?.customBg) this.draft.build.customBg.edited = true;
+    if (name.startsWith("build.abilities.") && this.draft.build) this.draft.build.abilitiesEdited = true;
     // standard array and rolled scores: each number once. Picking one another ability has swaps the two.
     if (/^build\.abilities\.(standard|rollAssign)\.\w+$/.test(name) && value !== "") {
       const key = path.at(-1);
@@ -289,6 +298,7 @@ export class CharacterCreator extends ApplicationV2 {
   static onSplash() { this._splash = true; this._credits = false; this.render(); }
 
   static async onSplashNew() {
+    if (this.draft.editing) this.draft = loadDraft() ?? defaultState();
     if (hasProgress(this.draft)) {
       const ok = await foundry.applications.api.DialogV2.confirm({
         window: { title: "Create a new character?" },
@@ -305,6 +315,32 @@ export class CharacterCreator extends ApplicationV2 {
   }
 
   static onSplashContinue() { this._splash = false; this.render(); }
+
+  /** "Update Existing Character": show the list. */
+  static onSplashPick() { this._picking = !this._picking; this.render(); }
+
+  /** Load a character into the creator for editing. */
+  static onEditActor(event, target) {
+    const actor = game.actors.get(target.dataset.actorId);
+    if (!actor?.isOwner) return ui.notifications.warn("You can only update characters you own.");
+    // an unsaved edit of the same character is picked up where it was left
+    this.draft = loadDraft(actor.id) ?? draftFromActor(actor);
+    this.draft.build = foundry.utils.mergeObject(defaultBuild(), this.draft.build ?? {}, { inplace: false });
+    this.draft.editing = actor.id;
+    this.draft.options = { ...(this.draft.options ?? {}), mode: actor.id };
+    saveDraft(this.draft);
+    this._picking = false;
+    this._splash = false;
+    this.render();
+  }
+
+  /** Leave edit mode (unsaved changes stay saved for next time) and go back to the title screen. */
+  static onStopEdit() {
+    this.draft = loadDraft() ?? defaultState();
+    this.draft.build = foundry.utils.mergeObject(defaultBuild(), this.draft.build ?? {}, { inplace: false });
+    this._splash = true;
+    this.render();
+  }
 
   static onSplashOptions() {
     const SC = foundry.applications?.settings?.SettingsConfig;
@@ -331,6 +367,7 @@ export class CharacterCreator extends ApplicationV2 {
   }
 
   static async onAbility(event, target) {
+    this.draft.build.abilitiesEdited = true;
     const ab = this.draft.build.abilities;
     const op = target.dataset.op;
     const k = target.dataset.key;
@@ -440,8 +477,14 @@ export class CharacterCreator extends ApplicationV2 {
       if (mode && mode !== "new") {
         actor = game.actors.get(mode);
         if (!actor?.isOwner) throw new Error("You don't own that character.");
-        await actor.update({ name: payload.name, "prototypeToken.name": payload.name, system: payload.system, [`flags.${MODULE_ID}`]: payload.flags[MODULE_ID] });
+        const upd = { name: payload.name, "prototypeToken.name": payload.name, [`flags.${MODULE_ID}`]: payload.flags[MODULE_ID] };
+        for (const [k, v] of Object.entries(payload.system.details)) if (k !== "biography" && v) upd[`system.details.${k}`] = v;
+        // the biography is replaced only when asked (it may hold the player's own writing)
+        if (this.draft.options.replaceBio) upd["system.details.biography.value"] = payload.system.details.biography.value;
+        if (payload.flags["azeroth-fx"]?.profile) upd["flags.azeroth-fx.profile"] = payload.flags["azeroth-fx"].profile;
+        await actor.update(upd);
         if (this.draft.options.journal) await createDossier(payload, actor, game.user.id);
+        if (this.draft.options.assign && !game.user.isGM) await game.user.update({ character: actor.id }).catch(() => {});
       } else if (game.user.can("ACTOR_CREATE")) {
         actor = await Actor.create({ ...payload, ownership: { default: 0, [game.user.id]: 3 } });
         if (this.draft.options.journal) await createDossier(payload, actor, game.user.id);
@@ -450,9 +493,10 @@ export class CharacterCreator extends ApplicationV2 {
         actor = await requestFromGM(payload, this.draft.options);
       }
       if (!actor) return;
-      ui.notifications.info(`${payload.name} has entered Azeroth.`);
+      const editing = !!this.draft.editing;
+      ui.notifications.info(editing ? `${payload.name} is updated.` : `${payload.name} has entered Azeroth.`);
       const draft = foundry.utils.deepClone(this.draft);
-      localStorage.removeItem(draftKey());
+      localStorage.removeItem(draftKey(this.draft.editing));
       this.close();
       actor.sheet?.render(true);
       if (draft.build?.apply !== false && actor.isOwner) await buildCharacter(actor, draft);
@@ -492,6 +536,8 @@ export function buildPayload(state) {
         tie: state.customTie || state.tie,
         identity: state.identity,
         answers: state.answers,
+        // everything chosen in the creator, so "Update Existing Character" brings it back
+        draft: draftSnapshot(state),
       },
       // tell Azeroth FX which class theme to use
       "azeroth-fx": state.classKey ? { profile: state.classKey === "priest" && state.spec === "Shadow" ? "shadowPriest" : state.classKey } : {},

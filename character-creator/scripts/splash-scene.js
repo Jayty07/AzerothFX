@@ -50,6 +50,40 @@ const cloud = (x, y, k, op) => {
     + `${puffs.slice(0, 5).map(([dx, dy, rx, ry]) => `<ellipse cx="${x + dx * k}" cy="${y + (dy + ry * 0.55) * k}" rx="${rx * 0.75 * k}" ry="${ry * 0.32 * k}" fill="url(#sc-cloudlit)"/>`).join("")}</g>`;
 };
 
+/* a fallen soldier (silhouette), lying on the ground; flip = -1 faces the other way */
+const fallen = (x, y, k, flip = 1, pose = 0, fill = "#0e0605") => {
+  const arm = pose === 0 ? "M6 -3 L13 -13 L15.5 -12 L9 -2 Z" : pose === 1 ? "M4 2 L16 6 L16 8.5 L4 5 Z" : "M2 -4 L-6 -12 L-4 -13.5 L4 -5 Z";
+  return `<g transform="translate(${x} ${y}) scale(${k * flip} ${k})" fill="${fill}">
+    <ellipse cx="0" cy="0" rx="15" ry="5"/><circle cx="18.5" cy="-1.5" r="4.6"/>
+    <path d="M-13 1 L-29 5 L-30 2 L-13 -1 Z M-13 -2 L-27 -7 L-29 -5 L-13 0 Z"/><path d="${arm}"/>
+  </g>`;
+};
+const shield = (x, y, k, fill = "#0e0605") => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse rx="9" ry="3.6" fill="${fill}"/><ellipse rx="9" ry="3.6" fill="none" stroke="#5a2a14" stroke-opacity=".6" stroke-width="1"/></g>`;
+const spear = (x, y, k, angle, fill = "#0e0605") => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${k})"><path d="M0 0 L0 -46" stroke="${fill}" stroke-width="2.2"/><path d="M-3 -46 L0 -56 L3 -46 Z" fill="${fill}"/></g>`;
+const sword = (x, y, k, fill = "#0e0605") => `<g transform="translate(${x} ${y}) rotate(8) scale(${k})" fill="${fill}"><path d="M-1.5 0 L-1.5 -26 L1.5 -26 L1.5 0 Z M-6 -26 L6 -26 L6 -28.5 L-6 -28.5 Z M-1.2 -28.5 L1.2 -28.5 L1.2 -34 L-1.2 -34 Z"/></g>`;
+const brokenSpear = (x, y, k, fill = "#0e0605") => `<g transform="translate(${x} ${y}) scale(${k})" fill="${fill}"><path d="M0 0 L22 -2 L22 0.5 L0 2.5 Z M24 -3 L34 -4 L33 -1 Z"/></g>`;
+
+function battlefield() {
+  // the gate and the ridge below the walls (y ≈ 600-650), then a few on the near ground
+  const far = [
+    fallen(1120, 624, 1.01, 1, 0), fallen(1285, 628, 1.01, -1, 1), shield(1300, 634, 1.01), spear(1150, 630, 1.01, 22),
+    fallen(1015, 640, 1.09, -1, 2), sword(1050, 640, 1.01), fallen(1370, 646, 1.09, 1, 1), spear(1395, 650, 1.04, -28),
+    fallen(905, 632, 0.99, 1, 2), shield(930, 640, 0.94), brokenSpear(860, 640, 1.01),
+    fallen(1225, 652, 1.16, -1, 0), shield(1190, 656, 1.09), fallen(1480, 640, 1.01, -1, 2), spear(1455, 646, 1.01, 34),
+    fallen(780, 612, 0.87, 1, 1), sword(820, 612, 0.87),
+  ];
+  const near = [
+    fallen(690, 812, 1.7, -1, 1, "#090303"), shield(740, 822, 1.6, "#090303"), spear(650, 820, 1.6, -18, "#090303"),
+    fallen(905, 806, 1.6, 1, 2, "#090303"), brokenSpear(960, 812, 1.5, "#090303"),
+    fallen(330, 820, 1.8, 1, 0, "#080303"), sword(380, 826, 1.6, "#080303"),
+  ];
+  return { far: far.join(""), near: near.join("") };
+}
+
+/* crows circling above the walls */
+const crows = () => `<g class="sc-crows">${[[0, 0, 1], [70, -18, 0.8], [-60, 14, 0.9], [30, 30, 0.7], [-20, -34, 0.75]].map(([dx, dy, k], i) =>
+  `<g class="sc-crow" style="animation-delay:-${(i * 2.3).toFixed(1)}s"><g transform="translate(${1210 + dx} ${330 + dy}) scale(${k})"><path class="cw" d="M0 0 C-5 -5 -10 -6 -15 -3 C-10 -3 -5 -1 0 2 C5 -1 10 -3 15 -3 C10 -6 5 -5 0 0 Z" fill="#0c0406"/></g></g>`).join("")}</g>`;
+
 /* a wind rider crossing the sky */
 const windRider = (cls) => `
   <g class="sc-rider ${cls}"><g class="sc-rider-body">
@@ -119,14 +153,17 @@ export function sceneFront() {
       <path d="M960 500 ${Array.from({ length: 25 }, (_, i) => `L${972 + i * 20} ${i % 2 ? 500 : 474}`).join(" ")} L1460 500" fill="#1c0b08" stroke="#ff7a2a" stroke-opacity=".45" stroke-width="2"/>
       <path d="M990 610 L1000 430 L1080 430 L1090 610 Z M1330 610 L1340 430 L1420 430 L1430 610 Z" fill="#160806"/>
       <path d="M988 432 L1040 352 L1092 432 Z M1328 432 L1380 352 L1432 432 Z" fill="#160806" stroke="#ff7a2a" stroke-opacity=".5" stroke-width="2"/>
-      <path d="M1040 352 L1046 300 L1050 352 Z M1380 352 L1386 300 L1390 352 Z M994 440 L970 420 L1000 446 Z M1086 440 L1110 420 L1080 446 Z M1334 440 L1310 420 L1340 446 Z M1426 440 L1450 420 L1420 446 Z" fill="#160806"/>
+      <path d="M994 440 L970 420 L1000 446 Z M1086 440 L1110 420 L1080 446 Z M1334 440 L1310 420 L1340 446 Z M1426 440 L1450 420 L1420 446 Z" fill="#160806"/>
       <path class="sc-gate" d="M1170 610 L1170 545 Q1210 505 1250 545 L1250 610 Z" fill="url(#sc-gate)"/>
       <circle class="sc-glow" cx="1210" cy="580" r="130" fill="url(#sc-fireglow)"/>
       <rect x="1018" y="470" width="10" height="14" fill="#ffb347" class="sc-window"/><rect x="1052" y="470" width="10" height="14" fill="#ffb347" class="sc-window w2"/>
       <rect x="1358" y="470" width="10" height="14" fill="#ffb347" class="sc-window w3"/><rect x="1392" y="470" width="10" height="14" fill="#ffb347" class="sc-window"/>
-      <path d="M1040 300 L1040 230" stroke="#120604" stroke-width="4"/><path d="M1380 300 L1380 230" stroke="#120604" stroke-width="4"/>
-      ${banner(1042, 232, 70, 48, 2.6)}${banner(1382, 232, 70, 48, 3.1)}
+      ${[1040, 1380].map((x) => `<path d="M${x} 356 L${x} 226" stroke="#120604" stroke-width="5" stroke-linecap="round"/><path d="M${x - 5} 226 L${x} 214 L${x + 5} 226 Z" fill="#120604" stroke="#ff7a2a" stroke-opacity=".5" stroke-width="1"/>`).join("")}
+      ${banner(1043, 230, 70, 48, 2.6)}${banner(1383, 230, 70, 48, 3.1)}
     </g>
+    ${crows()}
+    <!-- the fallen, outside the gate -->
+    <g class="sc-fallen">${battlefield().far}</g>
 
     <!-- dust haze over the ground -->
     <rect y="560" width="${VB_W}" height="160" fill="url(#sc-haze)" class="sc-haze"/>
@@ -141,6 +178,7 @@ export function sceneFront() {
       <path d="M1250 800 L1262 620 M1290 800 L1296 610 M1330 800 L1330 618"/><path d="M1240 700 L1350 690"/>
     </g>
     <path d="M1262 620 L1256 596 L1270 600 Z M1296 610 L1290 584 L1304 588 Z M1330 618 L1324 592 L1338 596 Z" fill="#0a0403"/>
+    <g class="sc-fallen near">${battlefield().near}</g>
     ${brazier(520, 800, 1.15, 0)}${brazier(1120, 790, 1.0, 0.7)}`);
 }
 
