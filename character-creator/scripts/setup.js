@@ -57,20 +57,21 @@ export async function prepareBuild(d) {
 const AM = () => globalThis.dnd5e?.applications?.advancement?.AdvancementManager ?? null;
 
 /** Wait until an AdvancementManager window has been completed or closed. */
-function finished(manager) {
+export function finished(manager) {
   return new Promise((resolve) => {
     let seen = false;
-    const done = () => { clearInterval(t); Hooks.off("dnd5e.advancementManagerComplete", h); resolve(); };
+    let cap = null;
+    const done = () => { clearInterval(t); clearTimeout(cap); Hooks.off("dnd5e.advancementManagerComplete", h); resolve(); };
     const h = Hooks.on("dnd5e.advancementManagerComplete", (m) => { if (m === manager) setTimeout(done, 200); });
     const t = setInterval(() => {
       if (manager.rendered) seen = true;
       else if (seen) done();
     }, 300);
-    setTimeout(done, 30 * 60 * 1000);
+    cap = setTimeout(done, 30 * 60 * 1000);
   });
 }
 
-async function sourceData(uuid) {
+export async function sourceData(uuid) {
   if (!uuid || uuid === "none") return null;
   let src = null;
   try { src = await fromUuid(uuid); } catch { /* missing */ }
@@ -83,7 +84,7 @@ async function sourceData(uuid) {
 }
 
 /** Add an item through dnd5e's advancement flow (or directly when it has nothing to choose). */
-async function addItem(actor, uuid) {
+export async function addItem(actor, uuid) {
   const got = await sourceData(uuid);
   if (!got) return null;
   const { data } = got;
@@ -102,7 +103,7 @@ async function addItem(actor, uuid) {
   return made;
 }
 
-async function levelUp(actor, cls, delta) {
+export async function levelUp(actor, cls, delta) {
   if (!cls || delta <= 0) return;
   const Manager = AM();
   if (Manager) {
@@ -115,7 +116,7 @@ async function levelUp(actor, cls, delta) {
 }
 
 /** Starting equipment from a class or background (dnd5e 4+ startingEquipment entries). */
-async function startingGear(doc) {
+export async function startingGear(doc) {
   const entries = Array.from(doc?.system?.startingEquipment ?? []).map((e) => e.toObject?.() ?? e);
   if (!entries.length) return { items: [], currency: {} };
   const kids = (id) => entries.filter((e) => (e.group ?? null) === id).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));

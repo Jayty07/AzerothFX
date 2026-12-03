@@ -68,6 +68,11 @@ export function selectedOrigin(state) {
 
 export function validate(state) {
   const problems = [];
+  // an existing character only needs a name; the rest can be filled in over time
+  if (state.editing) {
+    if (!String(state.identity?.name ?? "").trim()) problems.push(["identity", "Give your character a name."]);
+    return problems;
+  }
   if (!state.faction) problems.push(["faction", "Choose a faction."]);
   if (!state.species) problems.push(["species", "Choose a species."]);
   if (!state.classKey) problems.push(["class", "Choose a class."]);
@@ -125,7 +130,7 @@ export function renderApp(state, ctx = {}) {
         <span>${answeredCount(state)} / ${questionCount()} details written</span>
       </div>
     </nav>
-    <main class="acc-main" data-step="${step.id}">${state.editing ? `<div class="acc-edit-banner"><i class="fa-solid fa-user-pen"></i> Editing <b>${esc(state.identity?.name || "your character")}</b>. Change any step, then <b>Save changes</b> on Review. <button type="button" class="acc-btn acc-btn-small" data-action="stopEdit">Stop editing</button></div>` : ""}${main}</main>
+    <main class="acc-main" data-step="${step.id}">${state.editing ? `<div class="acc-edit-banner"><i class="fa-solid fa-user-pen"></i> ${state.levelUpNote ? `<b>${esc(state.identity?.name || "Your character")}</b> reached level ${state.levelUpNote.to}! Pick any new spells, then <b>Save changes</b> on Review.` : `Editing <b>${esc(state.identity?.name || "your character")}</b>. Change any step, then <b>Save changes</b> on Review.`} <button type="button" class="acc-btn acc-btn-small" data-action="stopEdit">Stop editing</button></div>` : ""}${main}</main>
     <aside class="acc-side">${side}</aside>
     <footer class="acc-foot">
       <button type="button" class="acc-btn" data-action="back" ${idx <= 0 ? "disabled" : ""}><i class="fa-solid fa-chevron-left"></i> Back</button>
@@ -480,10 +485,11 @@ function renderReview(state, ctx) {
   const editing = state.editing ? owned.find((a) => a.id === state.editing) ?? { name: state.identity?.name || "your character" } : null;
   const side = editing ? `<h3>Save changes</h3>
     <p>Saving updates <b>${esc(editing.name)}</b>: name, details, faction, species, class and story notes.</p>
-    <label class="acc-check"><input type="checkbox" name="options.replaceBio" ${state.options?.replaceBio ? "checked" : ""}> Replace the biography with the one written here</label>
+    <p class="acc-note">When you save, you'll see what changes on the sheet (species, background, level, subclass, spells, gear) and can untick anything. The creator's part of the biography is updated; anything you wrote yourself stays.</p>
+    <button type="button" class="acc-btn acc-btn-gold acc-btn-wide" data-action="levelActor" data-actor-id="${esc(state.editing)}"><i class="fa-solid fa-angles-up"></i> Level up</button>
+    <label class="acc-check"><input type="checkbox" name="options.replaceBio" ${state.options?.replaceBio ? "checked" : ""}> Rewrite the whole biography</label>
     <label class="acc-check"><input type="checkbox" name="options.journal" ${state.options?.journal ? "checked" : ""}> Also make a character dossier journal</label>
-    <label class="acc-check"><input type="checkbox" name="build.apply" ${state.build?.apply ? "checked" : ""}> Add anything missing to the sheet: species, background, subclass, level-ups, chosen spells, starting gear</label>
-    <p class="acc-note">Nothing is removed and the character is never leveled down. Ability scores change only if you edited them here. A different class isn't added on top of the one on the sheet.</p>
+    <p class="acc-note">Nothing is removed unless you replace it, and the character is never leveled down. Ability scores change only if you edited them here.</p>
     <button type="button" class="acc-btn acc-btn-ghost" data-action="stopEdit"><i class="fa-solid fa-arrow-left"></i> Stop editing</button>`
     : `<h3>Create</h3>
     <label class="acc-label">Save to</label>

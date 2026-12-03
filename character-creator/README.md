@@ -159,11 +159,22 @@ On the title screen, **Update Existing Character** lists your characters with po
 - **Made in the creator:** everything comes back as it was chosen (the creator's choices are saved on the character).
 - **Made on the sheet:** the creator reads the name, gender, age and height, species, class and level, subclass, background, ability scores, and the appearance, trait, ideal, bond and flaw.
 
-Change any step, then press **Save changes** on Review. It updates the character's name, details, faction, species, class and story notes. Your in-progress new character is kept separately, and an unsaved edit is remembered for next time. **Stop editing** returns to the title screen.
+Change any step, then press **Save changes** on Review. Your in-progress new character is kept separately, and an unsaved edit is remembered for next time. **Stop editing** returns to the title screen.
 
-Saving is careful with characters that already exist:
-- The biography is replaced only if you tick **Replace the biography with the one written here**.
-- **Add anything missing to the sheet** (off by default) adds only what the sheet lacks: species, background, subclass, level-ups, chosen spells and starting gear.
-- Nothing is removed, and the character is never leveled down.
-- Ability scores change only if you edit them in the creator.
-- A different class isn't added on top of the one on the sheet.
+**What changes on the sheet.** Saving updates the name, details and the creator's notes, then shows a checklist of what's different from the sheet. Everything is ticked; untick what you don't want:
+- **Replace species / background:** dnd5e removes what the old one granted, then the new one's choices open. A custom or origin background adds its increases, skills, tool, feat and gold.
+- **Level up** to the level chosen in the creator, through dnd5e's level-up windows.
+- **Add subclass**, once the level allows it.
+- **Add spells** chosen in the creator that the sheet doesn't have.
+- **Add starting equipment**, when the sheet has none.
+- **Set ability scores**, only if you edited them in the creator.
+
+Nothing else is removed, the character is never leveled down, and a different class isn't added on top of the one on the sheet (you're told instead).
+
+**The biography.** The creator writes its own part (faction, species, class, origin, story tie, your answers) and updates that part in place on every save. Anything you wrote yourself around it stays. If the creator's part was edited on the sheet, it's left alone unless you tick **Rewrite the whole biography**.
+
+## Leveling up
+
+Each character in **Update Existing Character** has a **Level Up** button, and so does the Review step while editing. It opens dnd5e's level-up window for the character's class (you're asked which class if there's more than one). That window covers hit points, new features, feats or ability score increases, and the subclass at its level. Book features from the Book Importer arrive automatically.
+
+Spellcasters then land on the creator's Spells step, with the new spell levels available and the book's picks starred. Choose the new spells, then **Save changes** to add them.
