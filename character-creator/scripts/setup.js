@@ -197,10 +197,12 @@ export async function buildCharacter(actor, draft) {
   const level = vm.level;
   ui.notifications.info(`Building ${actor.name}: follow the level-up windows to make your choices.`);
 
+  const editing = !!draft.editing;
   const scores = finalScores(b.abilities);
   const upd = {};
-  for (const k of ABILITY_KEYS) if (scores[k]) upd[`system.abilities.${k}.value`] = scores[k];
-  if (b.equipment === "gold") upd["system.currency.gp"] = Number(b.gold) || 100;
+  // on an existing character, ability scores change only if the player edited them in the creator
+  if (!editing || b.abilitiesEdited) for (const k of ABILITY_KEYS) if (scores[k]) upd[`system.abilities.${k}.value`] = scores[k];
+  if (b.equipment === "gold" && !editing) upd["system.currency.gp"] = Number(b.gold) || 100;
   if (Object.keys(upd).length) await actor.update(upd);
 
   try {
@@ -208,14 +210,19 @@ export async function buildCharacter(actor, draft) {
     if (vm.bgUuid === "custom") { if (!actor.items.some((i) => i.type === "background")) await addCustomBackground(actor, b.customBg ?? {}, b.equipment, vm); }
     else if (vm.bgUuid && !actor.items.some((i) => i.type === "background")) await addItem(actor, vm.bgUuid);
     let cls = actor.items.find((i) => i.type === "class" && slug(i.name) === slug(c.base));
-    if (!cls && vm.classUuid) cls = await addItem(actor, vm.classUuid);
+    // an existing character with another class isn't given a second one (that would be multiclassing)
+    const otherClass = !cls && actor.items.some((i) => i.type === "class");
+    if (otherClass) ui.notifications.warn(`${actor.name} already has a different class. Change classes on the character sheet; the creator won't add a second one.`);
+    if (!cls && vm.classUuid && !otherClass) cls = await addItem(actor, vm.classUuid);
     cls = actor.items.find((i) => i.type === "class" && slug(i.name) === slug(c.base)) ?? cls;
     // hero-class subclasses that start at level 1 come before the level-ups
     const addSub = async () => {
       if (vm.subUuid && vm.subUuid !== "none" && !actor.items.some((i) => i.type === "subclass")) await addItem(actor, vm.subUuid);
     };
+    if (otherClass) { await game.modules.get("azeroth-importer")?.api?.grantDue?.(actor); return; }
     if (c.subLevel <= 1) await addSub();
-    if (cls) await levelUp(actor, cls, level - (cls.system?.levels ?? 1));
+    // never levels a character down
+    if (cls && level > (cls.system?.levels ?? 1)) await levelUp(actor, cls, level - (cls.system?.levels ?? 1));
     if (level >= c.subLevel) await addSub();
 
     // spells chosen in the builder

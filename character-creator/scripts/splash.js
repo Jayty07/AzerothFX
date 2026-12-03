@@ -65,8 +65,9 @@ export function renderSplash(state, ctx = {}) {
     </header>
 
     <div class="acc-splash-center">
-      ${progress ? `<button type="button" class="acc-splash-btn primary" data-action="splashContinue"><span>Continue</span><small>${esc(draftLine(state))}</small></button>` : ""}
+      ${progress ? `<button type="button" class="acc-splash-btn primary" data-action="splashContinue"><span>${ctx.editing ? "Continue Editing" : "Continue"}</span><small>${esc(draftLine(state))}</small></button>` : ""}
       <button type="button" class="acc-splash-btn ${progress ? "" : "primary"}" data-action="splashNew"><span>Create New Character</span></button>
+      <button type="button" class="acc-splash-btn" data-action="splashPick"><span>Update Existing Character</span></button>
     </div>
 
     <aside class="acc-splash-realm">
@@ -87,6 +88,20 @@ export function renderSplash(state, ctx = {}) {
       <span class="acc-splash-legal">A fan-made tool for the Honor's End campaign. Not affiliated with or endorsed by Blizzard Entertainment.</span>
     </footer>
 
+    ${ctx.picking ? `<div class="acc-splash-credits acc-splash-picker">
+      <div class="acc-splash-credits-box">
+        <h2>Your Characters</h2>
+        ${(ctx.characters ?? []).length ? `<div class="acc-pick-list">${ctx.characters.map((c) => `
+          <button type="button" class="acc-pick" data-action="editActor" data-actor-id="${esc(c.id)}">
+            <img src="${esc(c.img || "icons/svg/mystery-man.svg")}" alt="">
+            <span class="acc-pick-name">${esc(c.name)}</span>
+            <span class="acc-pick-line">${esc(c.line || "No class yet")}</span>
+            ${c.made ? '<span class="acc-pick-tag">Made in the creator</span>' : ""}
+          </button>`).join("")}</div>
+          <p class="acc-note">Characters made in the creator come back exactly as they were made. Others are read from their sheet.</p>`
+        : `<p>You don't have any characters yet. Create one first.</p>`}
+        <div class="acc-pick-close"><button type="button" class="acc-splash-small" data-action="splashPick">Back</button></div>
+      </div></div>` : ""}
     ${ctx.credits ? `<div class="acc-splash-credits" data-action="splashCredits">
       <div class="acc-splash-credits-box">
         <h2>Credits</h2>

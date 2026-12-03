@@ -125,13 +125,13 @@ export function renderApp(state, ctx = {}) {
         <span>${answeredCount(state)} / ${questionCount()} details written</span>
       </div>
     </nav>
-    <main class="acc-main" data-step="${step.id}">${main}</main>
+    <main class="acc-main" data-step="${step.id}">${state.editing ? `<div class="acc-edit-banner"><i class="fa-solid fa-user-pen"></i> Editing <b>${esc(state.identity?.name || "your character")}</b>. Change any step, then <b>Save changes</b> on Review. <button type="button" class="acc-btn acc-btn-small" data-action="stopEdit">Stop editing</button></div>` : ""}${main}</main>
     <aside class="acc-side">${side}</aside>
     <footer class="acc-foot">
       <button type="button" class="acc-btn" data-action="back" ${idx <= 0 ? "disabled" : ""}><i class="fa-solid fa-chevron-left"></i> Back</button>
       <span class="acc-step-count">Step ${idx + 1} of ${STEPS.length}: ${esc(step.label)}</span>
       ${step.id === "review"
-        ? `<button type="button" class="acc-btn acc-btn-gold" data-action="create"><i class="fa-solid fa-feather-pointed"></i> ${state.options?.mode && state.options.mode !== "new" ? "Update character" : "Create character"}</button>`
+        ? `<button type="button" class="acc-btn acc-btn-gold" data-action="create"><i class="fa-solid fa-feather-pointed"></i> ${state.editing ? "Save changes" : state.options?.mode && state.options.mode !== "new" ? "Update character" : "Create character"}</button>`
         : `<button type="button" class="acc-btn acc-btn-gold" data-action="next">Next <i class="fa-solid fa-chevron-right"></i></button>`}
     </footer>
     ${datalists()}
@@ -477,7 +477,15 @@ function renderReview(state, ctx) {
       <p>${answeredCount(state)} of ${questionCount()} character details written.</p>
     </div>
     ${problems.length ? `<div class="acc-problems"><strong>Before you can create this character:</strong><ul>${problems.map(([step, msg]) => `<li><a data-action="goto" data-step="${step}">${esc(msg)}</a></li>`).join("")}</ul></div>` : ""}`;
-  const side = `<h3>Create</h3>
+  const editing = state.editing ? owned.find((a) => a.id === state.editing) ?? { name: state.identity?.name || "your character" } : null;
+  const side = editing ? `<h3>Save changes</h3>
+    <p>Saving updates <b>${esc(editing.name)}</b>: name, details, faction, species, class and story notes.</p>
+    <label class="acc-check"><input type="checkbox" name="options.replaceBio" ${state.options?.replaceBio ? "checked" : ""}> Replace the biography with the one written here</label>
+    <label class="acc-check"><input type="checkbox" name="options.journal" ${state.options?.journal ? "checked" : ""}> Also make a character dossier journal</label>
+    <label class="acc-check"><input type="checkbox" name="build.apply" ${state.build?.apply ? "checked" : ""}> Add anything missing to the sheet: species, background, subclass, level-ups, chosen spells, starting gear</label>
+    <p class="acc-note">Nothing is removed and the character is never leveled down. Ability scores change only if you edited them here. A different class isn't added on top of the one on the sheet.</p>
+    <button type="button" class="acc-btn acc-btn-ghost" data-action="stopEdit"><i class="fa-solid fa-arrow-left"></i> Stop editing</button>`
+    : `<h3>Create</h3>
     <label class="acc-label">Save to</label>
     <select name="options.mode">
       <option value="new" ${state.options?.mode === "new" ? "selected" : ""}>A new character</option>

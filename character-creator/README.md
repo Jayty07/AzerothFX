@@ -123,6 +123,7 @@ The creator opens on a title screen in the spirit of a game's login screen. It's
 - Red mesas, and the spiked walls of a war-fortress with a burning gate.
 - Banners whipping in the wind, braziers throwing off embers, wind riders crossing the sky and sand blowing across the ground.
 - Smoke rising from burning caravans on the horizon, with the tagline "Not every fire on the horizon was lit by the Alliance."
+- The fallen scattered outside the fortress gate and on the near ground, with dropped shields, broken spears and a sword in the earth, and crows circling over the walls.
 
 The camera pushes in slowly. It's all original art (the banners carry a crossed-axes crest), with the campaign's name on a banner and a realm box.
 - **Continue** picks up your draft, and **Create New Character** starts over (after asking).
@@ -150,3 +151,19 @@ Four original loops are built in, made for this module with `tools/make_music.py
 Each of the 43 origins comes with its own background, named after it (Valley of Trials Recruit, Echo Isles Initiate, Kirin Tor Apprentice...). It has three abilities (+2/+1 by default), two skills, a tool, an Origin feat and gear that fit the origin's story. A homemade origin gets one built from its suggested background type.
 
 Picking an origin fills it in on the Background step, starred at the top. Change origins and it follows along. Once you edit it, or choose a different background, it stays as you left it. **Reset to my origin** brings it back.
+
+
+## Updating an existing character
+
+On the title screen, **Update Existing Character** lists your characters with portrait, level, species and class. The GM sees every player character. Pick one to load it into the creator:
+- **Made in the creator:** everything comes back as it was chosen (the creator's choices are saved on the character).
+- **Made on the sheet:** the creator reads the name, gender, age and height, species, class and level, subclass, background, ability scores, and the appearance, trait, ideal, bond and flaw.
+
+Change any step, then press **Save changes** on Review. It updates the character's name, details, faction, species, class and story notes. Your in-progress new character is kept separately, and an unsaved edit is remembered for next time. **Stop editing** returns to the title screen.
+
+Saving is careful with characters that already exist:
+- The biography is replaced only if you tick **Replace the biography with the one written here**.
+- **Add anything missing to the sheet** (off by default) adds only what the sheet lacks: species, background, subclass, level-ups, chosen spells and starting gear.
+- Nothing is removed, and the character is never leveled down.
+- Ability scores change only if you edit them in the creator.
+- A different class isn't added on top of the one on the sheet.
