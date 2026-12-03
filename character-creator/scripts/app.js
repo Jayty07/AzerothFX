@@ -8,6 +8,7 @@ import { music } from "./music.js";
 import { renderSplash, hasProgress } from "./splash.js";
 import { SplashFX, splashMotion } from "./splash-scene.js";
 import { draftFromActor, draftSnapshot, editableCharacters } from "./edit.js";
+import { planSheetChanges, confirmChanges, applyChanges, mergeBiography, levelInfo, levelUpOnce, castsSpells } from "./sync.js";
 import { prepareBuild, buildCharacter } from "./setup.js";
 import { defaultBuild } from "./build-steps.js";
 import { finalScores, suggestStandard, POINT_COST, pointsSpent, spellDetail } from "./rules.js";
@@ -86,6 +87,7 @@ export class CharacterCreator extends ApplicationV2 {
       splashCredits: CharacterCreator.onSplashCredits,
       splashPick: CharacterCreator.onSplashPick,
       editActor: CharacterCreator.onEditActor,
+      levelActor: CharacterCreator.onLevelActor,
       stopEdit: CharacterCreator.onStopEdit,
       splashQuit: CharacterCreator.onSplashQuit,
       musicToggle: CharacterCreator.onMusicToggle,
@@ -334,6 +336,50 @@ export class CharacterCreator extends ApplicationV2 {
     this.render();
   }
 
+  /**
+   * Level Up: one level through dnd5e's window. Spellcasters then land on the spell step (editing this
+   * character) to pick new spells; everyone else sees their sheet.
+   */
+  static async onLevelActor(event, target) {
+    const actor = game.actors.get(target.dataset.actorId ?? this.draft.editing);
+    if (!actor?.isOwner) return ui.notifications.warn("You can only level characters you own.");
+    const info = levelInfo(actor);
+    if (!info.classes.length) return ui.notifications.warn(`${actor.name} has no class yet. Use Update to choose one.`);
+    if (info.capped) return ui.notifications.info(`${actor.name} is already level 20.`);
+    let cls = info.classes[0];
+    if (info.classes.length > 1) {
+      const pick = await foundry.applications.api.DialogV2.wait({
+        window: { title: `Level up ${actor.name}` },
+        content: `<p>Which class gains the level?</p><select name="cls">${info.classes.map((c) => `<option value="${c.id}">${foundry.utils.escapeHTML?.(c.name) ?? c.name} (level ${c.system?.levels ?? 1})</option>`).join("")}</select>`,
+        buttons: [{ action: "ok", label: "Level up", default: true, callback: (e, b) => b.form.elements.cls.value }, { action: "cancel", label: "Cancel" }],
+        rejectClose: false,
+      });
+      if (!pick || pick === "cancel") return;
+      cls = actor.items.get(pick);
+    }
+    this._picking = false;
+    await this.minimize?.();
+    let result = null;
+    try { result = await levelUpOnce(actor, cls); } catch (err) { console.error(`${MODULE_ID} |`, err); }
+    await this.maximize?.();
+    if (!result) { this.render(); return; }
+    ui.notifications.info(`${actor.name} is now a level ${result.to} ${cls.name}.`);
+    if (castsSpells(actor.items.get(cls.id))) {
+      this.draft = loadDraft(actor.id) ?? draftFromActor(actor);
+      this.draft.build = foundry.utils.mergeObject(defaultBuild(), this.draft.build ?? {}, { inplace: false });
+      this.draft.build.level = Math.max(Number(this.draft.build.level) || 0, result.to);
+      this.draft.editing = actor.id;
+      this.draft.options = { ...(this.draft.options ?? {}), mode: actor.id };
+      this.draft.levelUpNote = { name: cls.name, from: result.from, to: result.to };
+      this.draft.step = "spells";
+      saveDraft(this.draft);
+      this._splash = false;
+    } else {
+      actor.sheet?.render(true);
+    }
+    this.render();
+  }
+
   /** Leave edit mode (unsaved changes stay saved for next time) and go back to the title screen. */
   static onStopEdit() {
     this.draft = loadDraft() ?? defaultState();
@@ -477,10 +523,16 @@ export class CharacterCreator extends ApplicationV2 {
       if (mode && mode !== "new") {
         actor = game.actors.get(mode);
         if (!actor?.isOwner) throw new Error("You don't own that character.");
-        const upd = { name: payload.name, "prototypeToken.name": payload.name, [`flags.${MODULE_ID}`]: payload.flags[MODULE_ID] };
+        const flags = foundry.utils.deepClone(payload.flags[MODULE_ID]);
+        const upd = { name: payload.name, "prototypeToken.name": payload.name };
         for (const [k, v] of Object.entries(payload.system.details)) if (k !== "biography" && v) upd[`system.details.${k}`] = v;
-        // the biography is replaced only when asked (it may hold the player's own writing)
-        if (this.draft.options.replaceBio) upd["system.details.biography.value"] = payload.system.details.biography.value;
+        // the creator's part of the biography is updated in place; the player's own writing around it stays
+        const oldFlags = actor.getFlag(MODULE_ID) ?? {};
+        const prevGen = oldFlags.bioHtml ?? (oldFlags.draft ? buildBiography({ ...defaultState(), ...oldFlags.draft }) : null);
+        const bio = mergeBiography(actor.system?.details?.biography?.value ?? "", prevGen, payload.system.details.biography.value, !!this.draft.options.replaceBio);
+        if (bio !== null) upd["system.details.biography.value"] = bio;
+        else { flags.bioHtml = oldFlags.bioHtml ?? null; ui.notifications.info("The biography was edited on the sheet, so it was left as it is. Tick \"Rewrite the whole biography\" to replace it."); }
+        upd[`flags.${MODULE_ID}`] = flags;
         if (payload.flags["azeroth-fx"]?.profile) upd["flags.azeroth-fx.profile"] = payload.flags["azeroth-fx"].profile;
         await actor.update(upd);
         if (this.draft.options.journal) await createDossier(payload, actor, game.user.id);
@@ -496,6 +548,18 @@ export class CharacterCreator extends ApplicationV2 {
       const editing = !!this.draft.editing;
       ui.notifications.info(editing ? `${payload.name} is updated.` : `${payload.name} has entered Azeroth.`);
       const draft = foundry.utils.deepClone(this.draft);
+      if (editing) {
+        // what changes on the sheet: the player picks, then dnd5e's windows run
+        let changes = [];
+        try { changes = await planSheetChanges(actor, draft); } catch (e) { console.warn(`${MODULE_ID} | sheet changes`, e); }
+        let ids = [];
+        try { ids = await confirmChanges(actor, changes); } catch (e) { console.warn(`${MODULE_ID} | sheet changes dialog`, e); }
+        localStorage.removeItem(draftKey(this.draft.editing));
+        this.close();
+        actor.sheet?.render(true);
+        if (ids?.length) { await applyChanges(actor, changes, ids); ui.notifications.info(`${actor.name}'s sheet is updated.`); }
+        return;
+      }
       localStorage.removeItem(draftKey(this.draft.editing));
       this.close();
       actor.sheet?.render(true);
@@ -538,6 +602,7 @@ export function buildPayload(state) {
         answers: state.answers,
         // everything chosen in the creator, so "Update Existing Character" brings it back
         draft: draftSnapshot(state),
+        bioHtml: buildBiography(state),
       },
       // tell Azeroth FX which class theme to use
       "azeroth-fx": state.classKey ? { profile: state.classKey === "priest" && state.spec === "Shadow" ? "shadowPriest" : state.classKey } : {},

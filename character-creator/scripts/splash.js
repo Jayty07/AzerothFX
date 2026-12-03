@@ -92,13 +92,17 @@ export function renderSplash(state, ctx = {}) {
       <div class="acc-splash-credits-box">
         <h2>Your Characters</h2>
         ${(ctx.characters ?? []).length ? `<div class="acc-pick-list">${ctx.characters.map((c) => `
-          <button type="button" class="acc-pick" data-action="editActor" data-actor-id="${esc(c.id)}">
+          <div class="acc-pick">
             <img src="${esc(c.img || "icons/svg/mystery-man.svg")}" alt="">
             <span class="acc-pick-name">${esc(c.name)}</span>
             <span class="acc-pick-line">${esc(c.line || "No class yet")}</span>
-            ${c.made ? '<span class="acc-pick-tag">Made in the creator</span>' : ""}
-          </button>`).join("")}</div>
-          <p class="acc-note">Characters made in the creator come back exactly as they were made. Others are read from their sheet.</p>`
+            ${c.made ? '<span class="acc-pick-tag">Made in the creator</span>' : "<span></span>"}
+            <div class="acc-pick-actions">
+              <button type="button" class="acc-splash-small" data-action="editActor" data-actor-id="${esc(c.id)}"><i class="fa-solid fa-user-pen"></i> Update</button>
+              <button type="button" class="acc-splash-small acc-pick-level" data-action="levelActor" data-actor-id="${esc(c.id)}" ${c.canLevel ? "" : "disabled"}><i class="fa-solid fa-angles-up"></i> Level Up</button>
+            </div>
+          </div>`).join("")}</div>
+          <p class="acc-note"><b>Update</b> changes anything about the character. <b>Level Up</b> opens dnd5e's level-up window; spellcasters then pick their new spells.</p>`
         : `<p>You don't have any characters yet. Create one first.</p>`}
         <div class="acc-pick-close"><button type="button" class="acc-splash-small" data-action="splashPick">Back</button></div>
       </div></div>` : ""}

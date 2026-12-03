@@ -16,7 +16,7 @@ const plain = (html) => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+
 /** The parts of a draft worth keeping on the actor (no step, no view state, no edit bookkeeping). */
 export function draftSnapshot(state) {
   const snap = foundry.utils.deepClone(state);
-  delete snap.step; delete snap.editing; delete snap.options;
+  delete snap.step; delete snap.editing; delete snap.options; delete snap.levelUpNote;
   if (snap.build) { delete snap.build.viewSpell; delete snap.build.abilitiesEdited; }
   return snap;
 }
@@ -24,7 +24,11 @@ export function draftSnapshot(state) {
 /** The characters this user can update: their own (the GM sees every player character). */
 export function editableCharacters() {
   const list = (game.actors?.contents ?? [...(game.actors ?? [])]).filter((a) => a.type === "character" && a.isOwner && (!game.user.isGM || a.hasPlayerOwner || a.getFlag?.(MODULE_ID, "version")));
-  return list.sort((a, b) => a.name.localeCompare(b.name)).map((a) => ({ id: a.id, name: a.name, img: a.img, line: characterLine(a), made: !!a.getFlag?.(MODULE_ID, "version") }));
+  return list.sort((a, b) => a.name.localeCompare(b.name)).map((a) => {
+    const classes = a.items?.filter?.((i) => i.type === "class") ?? [];
+    const total = classes.reduce((n, c) => n + (Number(c.system?.levels) || 0), 0);
+    return { id: a.id, name: a.name, img: a.img, line: characterLine(a), made: !!a.getFlag?.(MODULE_ID, "version"), canLevel: classes.length > 0 && total < 20 };
+  });
 }
 
 /** "Level 5 Orc Warrior (Arms)" from the sheet and the creator's notes. */
@@ -101,6 +105,9 @@ export function draftFromActor(actor) {
   if (Object.keys(ab).length) {
     b.abilities = { ...(b.abilities ?? {}), method: "manual", manual: Object.fromEntries(Object.entries(ab).map(([k, v]) => [k, Number(v?.value) || 10])) };
   }
+  // spells already on the sheet show as chosen (so new picks are easy to see and counts are right)
+  const sheetSpells = (actor.items?.filter?.((i) => i.type === "spell") ?? []).map((i) => i._stats?.compendiumSource ?? i.flags?.core?.sourceId).filter(Boolean);
+  b.spells = [...new Set([...(b.spells ?? []), ...sheetSpells])];
   b.equipment = "gear";
   b.apply = false;
   b.abilitiesEdited = false;
